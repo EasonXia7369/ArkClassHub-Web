@@ -25,8 +25,6 @@ const sub = ref<'miss' | 'task' | 'history'>('miss')
 const day = ref(dk())
 const subject = ref('')
 const title = ref('')
-/** 应交截止时间（HH:mm），空串 = 不设置；仅记录展示，不影响未交名单 */
-const dueAt = ref('')
 const missing = ref<Set<number>>(new Set())
 /** 当前正在登记的作业项序号（同一天同一科可以有多项，各收各的未交名单） */
 const itemNo = ref(0)
@@ -63,6 +61,11 @@ function noMark(no: number): string {
   return no >= 0 && no < CIRCLED.length ? CIRCLED[no] : `第${no + 1}项`
 }
 
+/** 上交截止时间展示：2026-12-08T08:00 → 2026-12-08 08:00 */
+function dueText(v?: string): string {
+  return v ? v.replace('T', ' ') : ''
+}
+
 /** 项标签：显示作业内容（没有内容时给「未命名」，让缺填一眼看出来）
  *  序号只作圈码前缀——用户要按内容区分是哪项作业，不是按序号 */
 function itemLabel(r: any): string {
@@ -74,7 +77,6 @@ function syncEdit() {
   const rec = currentRec.value
   missing.value = new Set(rec?.missing ?? [])
   title.value = rec?.title ?? ''
-  dueAt.value = rec?.due_at ?? ''
 }
 
 /** 切换到某一项；序号不存在 = 新建项 */
@@ -179,18 +181,12 @@ async function saveMiss() {
   const nextMissing = [...missing.value]
   // 记下保存前的样子，撤销时原样写回（原来是 null = 这一项此前不存在）
   const prev = currentRec.value
-    ? {
-        title: currentRec.value.title,
-        due_at: currentRec.value.due_at ?? '',
-        missing: [...currentRec.value.missing] as number[],
-      }
+    ? { title: currentRec.value.title, missing: [...currentRec.value.missing] as number[] }
     : null
 
   // 只改名单、没改内容时不要用空字符串覆盖库里的名称
   const body = { day: d, subject: subj, item_no: no, missing: nextMissing } as Record<string, unknown>
   if (title.value.trim()) body.title = title.value.trim()
-  // 截止时间随编辑区一起提交：用户清空输入框即清除已设的截止时间
-  body.due_at = dueAt.value
   await put(`/api/classes/${cid}/hw-records`, body)
   await loadRange()
   // loadRange 后 items 可能新增了这一项，保持停在当前项
@@ -209,7 +205,6 @@ async function saveMiss() {
           subject: subj,
           item_no: no,
           title: prev.title,
-          due_at: prev.due_at,
           missing: prev.missing,
         })
       } else {
@@ -234,11 +229,7 @@ async function deleteCurrent() {
   const no = itemNo.value
   // 删除是软删（deleted = 1），撤销时把原记录按原样写回即可（PUT 会把 deleted 复位）
   const snapshot = currentRec.value
-    ? {
-        title: currentRec.value.title,
-        due_at: currentRec.value.due_at ?? '',
-        missing: [...currentRec.value.missing] as number[],
-      }
+    ? { title: currentRec.value.title, missing: [...currentRec.value.missing] as number[] }
     : null
   await del(
     `/api/classes/${cid}/hw-records?day=${d}&subject=${encodeURIComponent(subj)}&item_no=${no}`,
@@ -258,7 +249,6 @@ async function deleteCurrent() {
           subject: subj,
           item_no: no,
           title: snapshot.title,
-          due_at: snapshot.due_at,
           missing: snapshot.missing,
         }),
     })
@@ -315,7 +305,8 @@ async function exportMiss() {
       { v: weekdayCn(r.day) },
       { v: r.subject },
       { v: r.title || (r.item_no ? `第${r.item_no + 1}项` : '') },
-      { v: r.due_at || '' },
+      // 截止时间来自作业布置（同一天同一科），不是未交登记本身
+      { v: dueText(rangeTasks.value.find((t) => t.day === r.day && t.subject === r.subject)?.due_at) },
       { v: r.missing.map((id: number) => store.students.find((s) => s.id === id)?.name ?? id).join('、') },
     ])
   await exportXlsx(`作业统计_${store.current?.name}_${rangeFrom.value}至${rangeTo.value}.xlsx`, [
@@ -328,9 +319,9 @@ async function exportMiss() {
     },
     {
       name: '作业明细',
-      header: ['日期', '星期', '科目', '作业内容', '截止时间', '未交学生'],
+      header: ['日期', '星期', '科目', '作业内容', '上交截止', '未交学生'],
       rows: listRows,
-      widths: [12, 8, 10, 40, 12, 40],
+      widths: [12, 8, 10, 40, 18, 40],
       freeze: 1,
     },
   ])
@@ -340,16 +331,19 @@ async function exportMiss() {
 const taskDay = ref(dk())
 const taskSubject = ref('')
 const taskContent = ref('')
+/** 上交截止时间（YYYY-MM-DDTHH:mm，可跨天），空串 = 不设置 */
+const taskDue = ref('')
 
 const dayTasks = computed(() => rangeTasks.value.filter((t) => t.day === taskDay.value))
 
-watch(taskSubject, () => {
-  taskContent.value = dayTasks.value.find((t) => t.subject === taskSubject.value)?.content ?? ''
-})
+function syncTaskEdit() {
+  const t = dayTasks.value.find((x) => x.subject === taskSubject.value)
+  taskContent.value = t?.content ?? ''
+  taskDue.value = t?.due_at ?? ''
+}
 
-watch(taskDay, () => {
-  taskContent.value = dayTasks.value.find((t) => t.subject === taskSubject.value)?.content ?? ''
-})
+watch(taskSubject, syncTaskEdit)
+watch(taskDay, syncTaskEdit)
 
 async function saveTask() {
   if (!taskSubject.value.trim()) {
@@ -360,16 +354,30 @@ async function saveTask() {
   const d = taskDay.value
   const subj = taskSubject.value.trim()
   const next = taskContent.value
-  const prev = dayTasks.value.find((t) => t.subject === subj)?.content ?? ''
-  await put(`/api/classes/${cid}/hw-tasks`, { day: d, subject: subj, content: next })
+  const nextDue = taskDue.value
+  const prevTask = dayTasks.value.find((t) => t.subject === subj)
+  const prev = prevTask?.content ?? ''
+  const prevDue = prevTask?.due_at ?? ''
+  await put(`/api/classes/${cid}/hw-tasks`, {
+    day: d,
+    subject: subj,
+    content: next,
+    due_at: nextDue,
+  })
   await loadRange()
 
-  if (prev !== next) {
+  if (prev !== next || prevDue !== nextDue) {
     undo.push({
       label: `${d} ${subj} 作业布置`,
       kind: 'homework',
       reload: loadRange,
-      undo: () => put(`/api/classes/${cid}/hw-tasks`, { day: d, subject: subj, content: prev }),
+      undo: () =>
+        put(`/api/classes/${cid}/hw-tasks`, {
+          day: d,
+          subject: subj,
+          content: prev,
+          due_at: prevDue,
+        }),
     })
   }
 }
@@ -384,7 +392,6 @@ async function loadMiss(r: any) {
   subject.value = r.subject
   itemNo.value = r.item_no ?? 0
   title.value = r.title
-  dueAt.value = r.due_at ?? ''
   missing.value = new Set(r.missing)
 }
 
@@ -393,7 +400,7 @@ async function deleteMiss(r: any) {
   if (!confirm(`删除 ${r.day} ${r.subject} 的${label}？`)) return
   const cid = props.classId
   const no = r.item_no ?? 0
-  const snapshot = { title: r.title ?? '', due_at: r.due_at ?? '', missing: [...r.missing] as number[] }
+  const snapshot = { title: r.title ?? '', missing: [...r.missing] as number[] }
   await del(
     `/api/classes/${cid}/hw-records?day=${r.day}&subject=${encodeURIComponent(r.subject)}&item_no=${no}`,
   )
@@ -409,7 +416,6 @@ async function deleteMiss(r: any) {
         subject: r.subject,
         item_no: no,
         title: snapshot.title,
-        due_at: snapshot.due_at,
         missing: snapshot.missing,
       }),
   })
@@ -419,6 +425,7 @@ function loadTask(t: any) {
   taskDay.value = t.day
   taskSubject.value = t.subject
   taskContent.value = t.content
+  taskDue.value = t.due_at ?? ''
 }
 
 /* ---------- 历史作业（按天分组查看区间内布置过的作业） ---------- */
@@ -509,7 +516,6 @@ watch([histFrom, histTo], () => {
         <option v-for="s in subjects" :key="s" :value="s">{{ s }}</option>
       </select>
       <input v-model="title" type="text" class="title-in" placeholder="作业内容：如 第3章练习册 P32 / 背诵课文" maxlength="40" />
-      <label class="due-wrap">截止 <input v-model="dueAt" type="time" class="due-in" aria-label="应交截止时间" /></label>
     </div>
 
     <!-- 作业项选择：同一天同一科可以有多项作业，各自一份未交名单 -->
@@ -624,7 +630,6 @@ watch([histFrom, histTo], () => {
             <span v-if="multiSubjects.has(r.subject + '@' + r.day)" class="rec-item-no">{{ noMark(r.item_no ?? 0) }}</span>
             <span v-if="r.title" class="rec-title">{{ r.title }}</span>
             <span v-else class="rec-title faint">（未命名）</span>
-            <span v-if="r.due_at" class="rec-due">截止 {{ r.due_at }}</span>
             <span class="rec-missing">未交：{{ missNames(r.missing) }}</span>
           </div>
           <div class="rec-acts">
@@ -660,6 +665,10 @@ watch([histFrom, histTo], () => {
         placeholder="选择科目，填写当天作业内容，如：《练习册》P32 第1-8题…"
         maxlength="300"
       ></textarea>
+      <div class="due-row">
+        <label class="due-wrap">上交截止 <input v-model="taskDue" type="datetime-local" class="due-in" aria-label="上交截止时间" /></label>
+        <span class="hint">不填则不设截止时间，可跨天</span>
+      </div>
       <div class="task-acts">
         <button class="btn primary" style="flex: 1" @click="saveTask">保存本科目作业</button>
         <button class="mini danger" @click="taskContent = ''; saveTask()">清空本科目</button>
@@ -673,6 +682,7 @@ watch([histFrom, histTo], () => {
         <div v-if="dayTasks.length" class="daylist">
           <div v-for="t in dayTasks" :key="t.subject" class="dayitem">
             <b>{{ t.subject }}</b>：{{ t.content }}
+            <span v-if="t.due_at" class="rec-due">截止 {{ dueText(t.due_at) }}</span>
           </div>
         </div>
         <p v-else class="empty">当天还没有布置作业</p>
@@ -685,6 +695,7 @@ watch([histFrom, histTo], () => {
         <div v-for="t in rangeTasks" :key="t.day + t.subject" class="rec-row">
           <div class="rec-main">
             <b class="num">{{ t.day }}</b> · <b>{{ t.subject }}</b>：{{ t.content }}
+            <span v-if="t.due_at" class="rec-due">截止 {{ dueText(t.due_at) }}</span>
           </div>
           <div class="rec-acts">
             <button v-if="!isStudent" class="gmini" @click="loadTask(t)">载入修改</button>
@@ -813,6 +824,13 @@ watch([histFrom, histTo], () => {
   padding: 9px 11px;
   border-radius: 10px;
   outline: none;
+}
+.due-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
 }
 .due-wrap {
   display: inline-flex;
