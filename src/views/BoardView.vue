@@ -200,7 +200,7 @@ async function loadQuote() {
 const today = dk()
 const tasks = ref<Array<{ day: string; subject: string; content: string }>>([])
 /** 今天的未交记录（按作业项，用于大板「登记未交」时选择是哪一项） */
-const hwRecords = ref<Array<{ day: string; subject: string; item_no: number; title: string; missing: number[] }>>([])
+const hwRecords = ref<Array<{ day: string; subject: string; item_no: number; title: string; due_at: string; missing: number[] }>>([])
 const attendance = ref<Array<{ student_id: number; slot: string; status: string; note: string }>>([])
 const duty = ref<Array<{ student_id: number; name: string; role: string }>>([])
 const periods = ref<Array<{ period: number; subject: string; teacher: string }>>([])
@@ -379,6 +379,8 @@ const missingMark = ref<{
   subject: string
   itemNo: number
   title: string
+  /** 应交截止时间 HH:mm，空串 = 不设置（只记录展示，不改未交名单） */
+  dueAt: string
   picked: Set<number>
 } | null>(null)
 
@@ -409,6 +411,7 @@ function openMissing(subject: string) {
     subject,
     itemNo: first?.item_no ?? 0,
     title: first?.title ?? '',
+    dueAt: first?.due_at ?? '',
     picked: new Set(first?.missing ?? []),
   }
 }
@@ -421,6 +424,7 @@ function pickItem(n: number) {
     ...missingMark.value,
     itemNo: n,
     title: rec?.title ?? '',
+    dueAt: rec?.due_at ?? '',
     picked: new Set(rec?.missing ?? []),
   }
 }
@@ -430,7 +434,7 @@ function addItemInDialog() {
   if (!missingMark.value) return
   const used = itemsOfSubject(missingMark.value.subject).map((r) => r.item_no ?? 0)
   const next = used.length ? Math.max(...used) + 1 : 0
-  missingMark.value = { ...missingMark.value, itemNo: next, title: '', picked: new Set() }
+  missingMark.value = { ...missingMark.value, itemNo: next, title: '', dueAt: '', picked: new Set() }
 }
 
 function toggleMissing(sid: number) {
@@ -442,7 +446,7 @@ function toggleMissing(sid: number) {
 }
 async function saveMissing() {
   if (!missingMark.value) return
-  const { subject, itemNo, title, picked } = missingMark.value
+  const { subject, itemNo, title, dueAt, picked } = missingMark.value
   // 作业内容是区分同科多项的唯一依据，空着会让记录变成「未命名」
   if (!title.trim() && !itemsOfSubject(subject).find((r) => (r.item_no ?? 0) === itemNo)?.title) {
     toast('请先填写本项作业名称')
@@ -453,6 +457,8 @@ async function saveMissing() {
     subject,
     item_no: itemNo,
     missing: [...picked],
+    // 截止时间随弹窗一起提交：清空输入框即清除已设的截止时间
+    due_at: dueAt,
   }
   // 只打名单时不要用空字符串覆盖库里已有的名称
   if (title.trim()) body.title = title.trim()
@@ -715,6 +721,15 @@ onMounted(() => {
           style="width: 100%"
           maxlength="40"
           placeholder="如：背诵课文第3段 / 写作文"
+        />
+
+        <label class="flabel" style="margin-top: 8px">应交截止时间（可不填，仅作记录展示）</label>
+        <input
+          v-model="missingMark.dueAt"
+          type="time"
+          class="ginput"
+          style="width: 100%"
+          aria-label="应交截止时间"
         />
 
         <p class="foot-note" style="margin: 10px 0 0">点姓名标记未交（红色），再点取消。</p>
