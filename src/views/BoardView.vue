@@ -60,13 +60,25 @@ watch(boardScaleOn, (on) => {
   applyBoardScale()
 })
 
+// 作业墙实际宽度：用于按内容长度计算每张卡片占几列、字号多大
+const wallEl = ref<HTMLElement | null>(null)
+const wallWidth = ref(0)
+let wallObserver: ResizeObserver | null = null
+
 onMounted(() => {
   window.addEventListener('resize', scheduleBoardScale)
   applyBoardScale()
+  if (wallEl.value) {
+    wallObserver = new ResizeObserver((entries) => {
+      wallWidth.value = entries[0]?.contentRect.width ?? 0
+    })
+    wallObserver.observe(wallEl.value)
+  }
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', scheduleBoardScale)
+  wallObserver?.disconnect()
 })
 
 /* ---------- 大时钟 ---------- */
@@ -299,6 +311,32 @@ const taskOf = (subject: string) => tasks.value.find((t) => t.subject === subjec
     localStorage.removeItem(HW_FONT_KEY)
   }
 
+  /* 作业卡按内容自适应：内容多的卡占两列（更宽），并按内容长度自动降字号，
+   * 使整块内容一屏可见、不再出现卡内滚动。字号基准仍是老师用 A-/A+ 调的 hwFont。 */
+  const cards = computed(() => {
+    const GAP = 12
+    const MIN_COL = 400
+    const TARGET_H = 260 // 目标正文高度（px）
+    const width = wallWidth.value
+    const cols = width > 0 ? Math.max(1, Math.floor((width + GAP) / (MIN_COL + GAP))) : 2
+    const colW = width > 0 ? (width - (cols - 1) * GAP) / cols : 460
+
+    // 估算：行数 ≈ len*fs/inner，占高 ≈ 行数*1.7*fs；解出能放进 TARGET_H 的最大字号
+    const fitFs = (span: number, len: number): number => {
+      const inner = Math.max(120, colW * span + (span - 1) * GAP - 48)
+      const ideal = Math.sqrt((TARGET_H * inner) / (1.7 * Math.max(len, 1)))
+      return Math.max(12, Math.min(hwFont.value, Math.floor(ideal)))
+    }
+
+    return filledTasks.value.map((t) => {
+      const len = (t.content || '').length
+      const fsOneCol = fitFs(1, len)
+      // 单列要压得过小才拓宽到两列；手机端只有一列时保持单列
+      const span = cols >= 2 && fsOneCol < Math.max(12, hwFont.value * 0.75) ? 2 : 1
+      return { ...t, span, fontSize: fitFs(span, len) }
+    })
+  })
+
 // 编辑器（老师/值日生均可）
   const editor = ref<{ subject: string; content: string; dueAt: string; isNew: boolean } | null>(null)
 function openEditor(subject: string) {
@@ -529,8 +567,13 @@ onMounted(() => {
             </span>
           </div>
         </div>
-        <div class="wall" :style="{ '--hw-fs': hwFont + 'px' }">
-          <div v-for="t in filledTasks" :key="t.subject" class="subject-card big">
+        <div ref="wallEl" class="wall" :style="{ '--hw-fs': hwFont + 'px' }">
+          <div
+            v-for="t in cards"
+            :key="t.subject"
+            class="subject-card big"
+            :style="{ '--card-span': t.span, '--card-fs': t.fontSize + 'px' }"
+          >
             <div class="big-head">
               <span class="subject-name">{{ t.subject }}</span>
               <span class="big-acts">
@@ -874,6 +917,7 @@ onMounted(() => {
   align-items: start;
 }
 .subject-card.big {
+  grid-column: span var(--card-span, 1);
   padding: 16px 20px;
   cursor: default;
 }
@@ -912,14 +956,17 @@ onMounted(() => {
   font-variant-numeric: tabular-nums;
 }
 .subject-content.big {
-  font-size: var(--hw-fs, 20px);
+  /* 按内容长度自适应：不再限高、不截断、不滚动，整块作业内容默认完整展示 */
+  display: block;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: initial;
+  overflow: visible;
+  font-size: var(--card-fs, var(--hw-fs, 20px));
   line-height: 1.7;
   color: var(--text);
   font-weight: 500;
   white-space: pre-wrap;
   word-break: break-word;
-  max-height: 250px;
-  overflow-y: auto;
 }
 .due-badge {
   display: inline-block;
@@ -941,6 +988,10 @@ onMounted(() => {
 @media (max-width: 1100px) {
   .wall {
     grid-template-columns: 1fr;
+  }
+  /* 手机/窄屏只有一列，卡片不能跨两列，否则会挤出隐式列 */
+  .subject-card.big {
+    grid-column: span 1;
   }
   .board-side {
     position: static;
