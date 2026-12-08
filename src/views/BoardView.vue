@@ -211,9 +211,12 @@ async function loadQuote() {
 
 /* ---------- 数据 ---------- */
 const today = dk()
-const tasks = ref<Array<{ day: string; subject: string; content: string; due_at: string }>>([])
-/** 今天的未交记录（按作业项，用于大板「登记未交」时选择是哪一项） */
-const hwRecords = ref<Array<{ day: string; subject: string; item_no: number; title: string; missing: number[] }>>([])
+/** 大板回溯最近 7 天作业：往日作业保留到其截止时间过后才消失 */
+const boardFrom = dayjs().subtract(6, 'day').format('YYYY-MM-DD')
+type BoardTask = { day: string; subject: string; content: string; due_at: string }
+type BoardRecord = { day: string; subject: string; item_no: number; title: string; missing: number[] }
+const tasks = ref<BoardTask[]>([])
+const hwRecords = ref<BoardRecord[]>([])
 const attendance = ref<Array<{ student_id: number; slot: string; status: string; note: string }>>([])
 const duty = ref<Array<{ student_id: number; name: string; role: string }>>([])
 const periods = ref<Array<{ period: number; subject: string; teacher: string }>>([])
@@ -269,11 +272,11 @@ async function load() {
   if (!store.current) return
   const cid = store.current.id
   const [t, a, d, tt, hr] = await Promise.all([
-    get<any>(`/api/classes/${cid}/hw-tasks?from=${today}&to=${today}`),
+    get<any>(`/api/classes/${cid}/hw-tasks?from=${boardFrom}&to=${today}`),
     get<any>(`/api/classes/${cid}/attendance?day=${today}`),
     get<any>(`/api/classes/${cid}/duty/today`),
     get<any>(`/api/classes/${cid}/timetable/today`),
-    get<any>(`/api/classes/${cid}/hw-records?from=${today}&to=${today}`),
+    get<any>(`/api/classes/${cid}/hw-records?from=${boardFrom}&to=${today}`),
   ])
   tasks.value = t.tasks
   attendance.value = a.records
@@ -290,15 +293,38 @@ watch(() => [store.current?.id, store.current?.quote_config, quoteBucket.value],
 watch(() => chat.refreshTick, () => load())
 
 /* ---------- 作业卡片墙 ---------- */
-const taskOf = (subject: string) => tasks.value.find((t) => t.subject === subject)
+  /** 卡片唯一键：日期+科目，避免同科目多天作业互相覆盖 */
+  const cardKey = (t: { day: string; subject: string }) => `${t.day}|${t.subject}`
 
-  // 大卡只展示有内容的科目；空科目仅老师视图可见（布置入口）
+  /** 大板可见作业：今天始终显示；往日仅在截止时间未到时显示（每秒重算，到点自动消失） */
+  const activeTasks = computed(() =>
+    tasks.value.filter((t) => {
+      if (!t.content?.trim()) return false
+      if (t.day === today) return true
+      if (!t.due_at) return false // 往日未设截止 → 不再展示
+      const due = dayjs(t.due_at)
+      return due.isValid() && due.isAfter(now.value)
+    }),
+  )
+
+  // 按班级科目顺序生成卡；同科目多天各一张，今天在前
   const filledTasks = computed(() =>
     (store.current?.subjects ?? [])
-      .map((s) => taskOf(s))
-      .filter((t): t is NonNullable<typeof t> => !!t),
+      .flatMap((s) => activeTasks.value.filter((t) => t.subject === s))
+      .sort((a, b) => b.day.localeCompare(a.day)),
   )
-  const emptySubjects = computed(() => (store.current?.subjects ?? []).filter((s) => !taskOf(s)))
+  // 空科目（今天与往日均无在展示的作业）仅老师视图可见（布置入口）
+  const emptySubjects = computed(() =>
+    (store.current?.subjects ?? []).filter((s) => !activeTasks.value.some((t) => t.subject === s)),
+  )
+
+  /** 往日作业的日期标注：12-07 作业 · 昨日 */
+  function dayLabel(day: string): string {
+    if (day === today) return ''
+    const diff = now.value.startOf('day').diff(dayjs(day).startOf('day'), 'day')
+    const rel = diff === 1 ? '昨日' : diff === 2 ? '前日' : `${diff}天前`
+    return `${day.slice(5)} 作业 · ${rel}`
+  }
 
   // 作业内容字号调节（一体机可自由调，记忆在本机）
   const HW_FONT_KEY = 'ark-hw-font'
@@ -347,10 +373,14 @@ const taskOf = (subject: string) => tasks.value.find((t) => t.subject === subjec
   }
 
   const cards = computed(() =>
-    filledTasks.value.map((t) => ({ ...t, span: spanMap[t.subject] ?? 1 })),
+    filledTasks.value.map((t) => ({ ...t, key: cardKey(t), span: spanMap[cardKey(t)] ?? 1 })),
   )
 
-  watch([filledTasks, hwFont, wallWidth], measureCards)
+  // 仅在卡片集合/内容/字号/墙宽变化时重新测量；每秒时钟变化不应触发 DOM 测量
+  const cardFingerprint = computed(() =>
+    filledTasks.value.map((t) => `${cardKey(t)}:${(t.content || '').length}`).join('|'),
+  )
+  watch([cardFingerprint, hwFont, wallWidth], measureCards)
   // 换班后重新判定：清空旧科目的占列记录，按新内容重新测量
   watch(
     () => store.current?.id,
@@ -360,17 +390,17 @@ const taskOf = (subject: string) => tasks.value.find((t) => t.subject === subjec
     },
   )
 
-// 编辑器（老师/值日生均可）
-  const editor = ref<{ subject: string; content: string; dueAt: string; isNew: boolean } | null>(null)
-function openEditor(subject: string) {
-  const t = taskOf(subject)
+// 编辑器（老师/值日生均可）：day 为作业原日期，跨天卡片编辑不会写回今天
+  const editor = ref<{ day: string; subject: string; content: string; dueAt: string; isNew: boolean } | null>(null)
+function openEditor(subject: string, day = today) {
+  const t = tasks.value.find((x) => x.day === day && x.subject === subject)
   const dueAt = t?.due_at ?? ''
-  editor.value = { subject, content: t?.content ?? '', dueAt, isNew: !t }
+  editor.value = { day, subject, content: t?.content ?? '', dueAt, isNew: !t }
 }
 async function saveTask() {
   if (!editor.value) return
   await put(`/api/classes/${store.current!.id}/hw-tasks`, {
-    day: today,
+    day: editor.value.day,
     subject: editor.value.subject,
     content: editor.value.content,
     due_at: editor.value.dueAt,
@@ -439,6 +469,7 @@ async function saveTask() {
 
   // 学生：点科目卡 → 快速登记未交
 const missingMark = ref<{
+  day: string
   subject: string
   itemNo: number
   title: string
@@ -474,24 +505,25 @@ function dueLevel(v?: string): 'normal' | 'soon' | 'overdue' {
   return 'normal'
 }
 
-/** 该科今天已有的未交记录（按项序号），用于弹窗里选是哪一项 */
-const itemsOfSubject = (subject: string) =>
+/** 该科某天已有的未交记录（按项序号），用于弹窗里选是哪一项 */
+const itemsOfSubject = (subject: string, day: string) =>
   hwRecords.value
-    .filter((r) => r.subject === subject)
+    .filter((r) => r.subject === subject && r.day === day)
     .sort((a, b) => (a.item_no ?? 0) - (b.item_no ?? 0))
 
 /** 弹窗里当前项是否已有记录（没有 = 正在新建，显示虚线「未保存」标签） */
 const currentItemSaved = computed(() => {
   const m = missingMark.value
   if (!m) return true
-  return itemsOfSubject(m.subject).some((r) => (r.item_no ?? 0) === m.itemNo)
+  return itemsOfSubject(m.subject, m.day).some((r) => (r.item_no ?? 0) === m.itemNo)
 })
 
-function openMissing(subject: string) {
-  const list = itemsOfSubject(subject)
+function openMissing(subject: string, day = today) {
+  const list = itemsOfSubject(subject, day)
   // 默认落在第一项（没有记录就是新建第 0 项），并带出已登记的名单
   const first = list[0]
   missingMark.value = {
+    day,
     subject,
     itemNo: first?.item_no ?? 0,
     title: first?.title ?? '',
@@ -502,7 +534,7 @@ function openMissing(subject: string) {
 /** 弹窗里切换作业项：换成那一项的名单 */
 function pickItem(n: number) {
   if (!missingMark.value) return
-  const rec = itemsOfSubject(missingMark.value.subject).find((r) => (r.item_no ?? 0) === n)
+  const rec = itemsOfSubject(missingMark.value.subject, missingMark.value.day).find((r) => (r.item_no ?? 0) === n)
   missingMark.value = {
     ...missingMark.value,
     itemNo: n,
@@ -514,7 +546,7 @@ function pickItem(n: number) {
 /** 弹窗里新增一项：序号接在已有项后面，名单清空 */
 function addItemInDialog() {
   if (!missingMark.value) return
-  const used = itemsOfSubject(missingMark.value.subject).map((r) => r.item_no ?? 0)
+  const used = itemsOfSubject(missingMark.value.subject, missingMark.value.day).map((r) => r.item_no ?? 0)
   const next = used.length ? Math.max(...used) + 1 : 0
   missingMark.value = { ...missingMark.value, itemNo: next, title: '', picked: new Set() }
 }
@@ -528,14 +560,14 @@ function toggleMissing(sid: number) {
 }
 async function saveMissing() {
   if (!missingMark.value) return
-  const { subject, itemNo, title, picked } = missingMark.value
+  const { day, subject, itemNo, title, picked } = missingMark.value
   // 作业内容是区分同科多项的唯一依据，空着会让记录变成「未命名」
-  if (!title.trim() && !itemsOfSubject(subject).find((r) => (r.item_no ?? 0) === itemNo)?.title) {
+  if (!title.trim() && !itemsOfSubject(subject, day).find((r) => (r.item_no ?? 0) === itemNo)?.title) {
     toast('请先填写本项作业名称')
     return
   }
   const body: Record<string, unknown> = {
-    day: today,
+    day,
     subject,
     item_no: itemNo,
     missing: [...picked],
@@ -543,7 +575,7 @@ async function saveMissing() {
   // 只打名单时不要用空字符串覆盖库里已有的名称
   if (title.trim()) body.title = title.trim()
   await put(`/api/classes/${store.current!.id}/hw-records`, body)
-  toast(`${subject}（${title.trim() || itemsOfSubject(subject).find((r) => (r.item_no ?? 0) === itemNo)?.title || '未命名'}）未交名单已保存`)
+  toast(`${subject}（${title.trim() || itemsOfSubject(subject, day).find((r) => (r.item_no ?? 0) === itemNo)?.title || '未命名'}）未交名单已保存`)
   missingMark.value = null
   await load()
 }
@@ -612,20 +644,21 @@ onMounted(() => {
         <div ref="wallEl" class="wall" :style="{ '--hw-fs': hwFont + 'px' }">
           <div
             v-for="t in cards"
-            :key="t.subject"
+            :key="t.key"
             class="subject-card big"
             :style="{ '--card-span': t.span }"
           >
             <div class="big-head">
               <span class="big-head-left">
                 <span class="subject-name">{{ t.subject }}</span>
+                <span v-if="t.day !== today" class="day-tag">{{ dayLabel(t.day) }}</span>
                 <span v-if="t.due_at" class="due-pill" :class="dueLevel(t.due_at)">
                   <Icon name="clock" :size="14" /> 上交截止 {{ dueLabel(t.due_at) }}
                 </span>
               </span>
               <span class="big-acts">
-                <button class="gmini" @click="openMissing(t.subject)">登记未交</button>
-                <button class="gmini" @click="openEditor(t.subject)">编辑</button>
+                <button class="gmini" @click="openMissing(t.subject, t.day)">登记未交</button>
+                <button class="gmini" @click="openEditor(t.subject, t.day)">编辑</button>
               </span>
             </div>
             <div class="subject-content big">{{ t.content }}</div>
@@ -650,9 +683,9 @@ onMounted(() => {
         >
           <div
             v-for="t in filledTasks"
-            :key="t.subject"
+            :key="cardKey(t)"
             class="subject-content big"
-            :data-measure="t.subject"
+            :data-measure="cardKey(t)"
           >{{ t.content }}</div>
         </div>
       </div>
@@ -779,7 +812,7 @@ onMounted(() => {
   <Teleport to="body">
     <div v-if="editor" class="gbackdrop" @click.self="editor = null">
       <div class="gpop">
-        <h3 class="sec-title">布置作业 · {{ editor.subject }} · {{ today }}</h3>
+        <h3 class="sec-title">布置作业 · {{ editor.subject }} · {{ editor.day }}</h3>
         <textarea
           v-model="editor.content"
           class="gtextarea"
@@ -811,12 +844,12 @@ onMounted(() => {
   <Teleport to="body">
     <div v-if="missingMark" class="gbackdrop" @click.self="missingMark = null">
       <div class="gpop">
-        <h3 class="sec-title">登记未交 · {{ missingMark.subject }} · {{ today }}</h3>
+        <h3 class="sec-title">登记未交 · {{ missingMark.subject }} · {{ missingMark.day }}</h3>
 
         <!-- 作业项：同一天同一科可能有两项（背诵/作文），各收各的名单 -->
         <div class="miss-items">
           <button
-            v-for="r in itemsOfSubject(missingMark.subject)"
+            v-for="r in itemsOfSubject(missingMark.subject, missingMark.day)"
             :key="r.item_no ?? 0"
             class="miss-item"
             :class="{ on: missingMark.itemNo === (r.item_no ?? 0), unnamed: !r.title }"
@@ -1051,6 +1084,17 @@ onMounted(() => {
 }
 .big-head .subject-name {
   flex: none;
+}
+/* 往日作业日期标注：与当天作业区分 */
+.day-tag {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--field-hover);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 .due-pill {
   display: inline-flex;
