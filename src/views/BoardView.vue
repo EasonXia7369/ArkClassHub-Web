@@ -1154,6 +1154,30 @@ onMounted(() => {
     position: static;
   }
 }
+/* 手机端：科目名+时间胶囊独占一行，操作按钮另起一行，避免互相挤压 */
+@media (max-width: 640px) {
+  .big-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .big-head-left {
+    flex: 1 1 100%;
+    gap: 6px;
+  }
+  .big-acts {
+    flex: none;
+    margin-left: auto;
+  }
+  .big-acts .gmini {
+    white-space: nowrap;
+  }
+  .due-pill {
+    margin-left: 0;
+    padding: 5px 11px;
+    font-size: 13px;
+  }
+}
 .empty-row .subject-card {
   min-height: 0;
   padding: 10px 14px;
