@@ -341,7 +341,9 @@ const taskOf = (subject: string) => tasks.value.find((t) => t.subject === subjec
   const editor = ref<{ subject: string; content: string; dueAt: string; isNew: boolean } | null>(null)
 function openEditor(subject: string) {
   const t = taskOf(subject)
-  editor.value = { subject, content: t?.content ?? '', dueAt: t?.due_at ?? '', isNew: !t }
+  const dueAt = t?.due_at ?? ''
+  editor.value = { subject, content: t?.content ?? '', dueAt, isNew: !t }
+  showDueCustom.value = !!dueAt && !DUE_PRESETS.some((p) => p.value === dueAt)
 }
 async function saveTask() {
   if (!editor.value) return
@@ -427,9 +429,47 @@ function noMark(no: number): string {
   return no >= 0 && no < CIRCLED.length ? CIRCLED[no] : `第${no + 1}项`
 }
 
-/** 上交截止时间展示：2026-12-08T08:00 → 12-08 08:00（大板空间有限） */
-function dueText(v?: string): string {
-  return v ? v.replace('T', ' ').slice(5) : ''
+/** 上交截止时间展示：当天「今天 08:00」，跨天「12-08 08:00」 */
+function dueLabel(v?: string): string {
+  if (!v) return ''
+  const t = dayjs(v)
+  if (!t.isValid()) return ''
+  const hm = t.format('HH:mm')
+  const today = now.value.format('YYYY-MM-DD')
+  if (t.format('YYYY-MM-DD') === today) return `今天 ${hm}`
+  if (t.format('YYYY-MM-DD') === now.value.add(1, 'day').format('YYYY-MM-DD')) return `明天 ${hm}`
+  return `${t.format('MM-DD')} ${hm}`
+}
+
+/** 截止状态：临近（2 小时内）橙色，已过红色，其余蓝色 */
+function dueLevel(v?: string): 'normal' | 'soon' | 'overdue' {
+  if (!v) return 'normal'
+  const t = dayjs(v)
+  if (!t.isValid()) return 'normal'
+  const minutes = t.diff(now.value, 'minute')
+  if (minutes < 0) return 'overdue'
+  if (minutes <= 120) return 'soon'
+  return 'normal'
+}
+
+/** 布置作业时的截止快捷选项（以当前真实日期为基准，组件生命周期内固定） */
+const DUE_PRESETS = (() => {
+  const base = dayjs()
+  const fri = base.day(5).hour(17).minute(0)
+  return [
+    { label: '今天 08:00', value: base.hour(8).minute(0).format('YYYY-MM-DDTHH:mm') },
+    { label: '明天 08:00', value: base.add(1, 'day').hour(8).minute(0).format('YYYY-MM-DDTHH:mm') },
+    {
+      label: '本周五 17:00',
+      value: (fri.isBefore(base) ? fri.add(1, 'week') : fri).format('YYYY-MM-DDTHH:mm'),
+    },
+  ]
+})()
+const showDueCustom = ref(false)
+function pickEditorDue(v: string) {
+  if (!editor.value) return
+  editor.value.dueAt = v
+  showDueCustom.value = v !== '' && !DUE_PRESETS.some((p) => p.value === v)
 }
 
 /** 该科今天已有的未交记录（按项序号），用于弹窗里选是哪一项 */
@@ -575,14 +615,18 @@ onMounted(() => {
             :style="{ '--card-span': t.span, '--card-fs': t.fontSize + 'px' }"
           >
             <div class="big-head">
-              <span class="subject-name">{{ t.subject }}</span>
+              <span class="big-head-left">
+                <span class="subject-name">{{ t.subject }}</span>
+                <span v-if="t.due_at" class="due-pill" :class="dueLevel(t.due_at)">
+                  <Icon name="clock" :size="14" /> 上交截止 {{ dueLabel(t.due_at) }}
+                </span>
+              </span>
               <span class="big-acts">
                 <button class="gmini" @click="openMissing(t.subject)">登记未交</button>
                 <button class="gmini" @click="openEditor(t.subject)">编辑</button>
               </span>
             </div>
             <div class="subject-content big">{{ t.content }}</div>
-            <div v-if="t.due_at" class="due-badge">上交截止 {{ dueText(t.due_at) }}</div>
           </div>
           <div v-if="emptySubjects.length" class="empty-row">
             <button v-for="s in emptySubjects" :key="s" class="subject-card" @click="openEditor(s)">
@@ -727,12 +771,24 @@ onMounted(() => {
           maxlength="300"
         ></textarea>
         <label class="flabel" style="margin-top: 10px">上交截止时间（可不填，支持跨天）</label>
+        <div class="due-presets">
+          <button
+            v-for="p in DUE_PRESETS"
+            :key="p.value"
+            class="due-preset"
+            :class="{ on: editor.dueAt === p.value }"
+            @click="pickEditorDue(p.value)"
+          >{{ p.label }}</button>
+          <button class="due-preset" :class="{ on: showDueCustom }" @click="showDueCustom = true">自定义</button>
+          <button v-if="editor.dueAt" class="due-preset danger" @click="pickEditorDue('')">清除</button>
+        </div>
         <input
+          v-if="showDueCustom"
           v-model="editor.dueAt"
           type="datetime-local"
           class="ginput"
-          style="width: 100%"
-          aria-label="上交截止时间"
+          style="width: 100%; margin-top: 8px"
+          aria-label="自定义上交截止时间"
         />
         <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px">
           <button class="gbtn" @click="editor = null">取消</button>
@@ -968,16 +1024,70 @@ onMounted(() => {
   white-space: pre-wrap;
   word-break: break-word;
 }
-.due-badge {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 3px 10px;
+/* 顶部时间胶囊：醒目、带状态色 */
+.big-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.big-head .subject-name {
+  flex: none;
+}
+.due-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  padding: 6px 14px;
   border-radius: 999px;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.due-pill.normal {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.due-pill.soon {
+  background: var(--leave-bg);
+  color: var(--leave);
+  border-color: var(--leave);
+}
+.due-pill.overdue {
+  background: var(--absent-bg);
+  color: var(--absent);
+  border-color: var(--absent);
+}
+/* 编辑器里的截止快捷按钮 */
+.due-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.due-preset {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.due-preset.on {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.due-preset.danger {
+  color: var(--absent);
 }
 .empty-row {
   grid-column: 1 / -1;
