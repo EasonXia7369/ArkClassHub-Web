@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
 import { useIntervalFn } from '@vueuse/core'
@@ -71,6 +71,7 @@ onMounted(() => {
   if (wallEl.value) {
     wallObserver = new ResizeObserver((entries) => {
       wallWidth.value = entries[0]?.contentRect.width ?? 0
+      measureCards()
     })
     wallObserver.observe(wallEl.value)
   }
@@ -311,31 +312,53 @@ const taskOf = (subject: string) => tasks.value.find((t) => t.subject === subjec
     localStorage.removeItem(HW_FONT_KEY)
   }
 
-  /* 作业卡按内容自适应：内容多的卡占两列（更宽），并按内容长度自动降字号，
-   * 使整块内容一屏可见、不再出现卡内滚动。字号基准仍是老师用 A-/A+ 调的 hwFont。 */
-  const cards = computed(() => {
-    const GAP = 12
-    const MIN_COL = 400
-    const TARGET_H = 260 // 目标正文高度（px）
-    const width = wallWidth.value
-    const cols = width > 0 ? Math.max(1, Math.floor((width + GAP) / (MIN_COL + GAP))) : 2
-    const colW = width > 0 ? (width - (cols - 1) * GAP) / cols : 460
-
-    // 估算：行数 ≈ len*fs/inner，占高 ≈ 行数*1.7*fs；解出能放进 TARGET_H 的最大字号
-    const fitFs = (span: number, len: number): number => {
-      const inner = Math.max(120, colW * span + (span - 1) * GAP - 48)
-      const ideal = Math.sqrt((TARGET_H * inner) / (1.7 * Math.max(len, 1)))
-      return Math.max(12, Math.min(hwFont.value, Math.floor(ideal)))
-    }
-
-    return filledTasks.value.map((t) => {
-      const len = (t.content || '').length
-      const fsOneCol = fitFs(1, len)
-      // 单列要压得过小才拓宽到两列；手机端只有一列时保持单列
-      const span = cols >= 2 && fsOneCol < Math.max(12, hwFont.value * 0.75) ? 2 : 1
-      return { ...t, span, fontSize: fitFs(span, len) }
-    })
+  /* 作业卡自适应：字号固定用老师设的 hwFont（不随内容缩小），卡片高度随内容自然撑开。
+   * 用隐藏测量层按「单列宽度」真实渲染内容，量出实际高度后决定卡片占几列（内容越多块越宽）。
+   * 测量层宽度与卡片实际占列无关，判定稳定，不会来回震荡。 */
+  const GAP = 12
+  const MIN_COL = 400
+  const TWO_COL_H = 200 // 单列实际高度超过 → 占两列
+  const FULL_ROW_H = 420 // 仍超过 → 占满整行
+  const totalCols = computed(() => {
+    const w = wallWidth.value
+    return w > 0 ? Math.max(1, Math.floor((w + GAP) / (MIN_COL + GAP))) : 2
   })
+  const measureW = computed(() => {
+    const w = wallWidth.value
+    const cols = totalCols.value
+    const colW = w > 0 ? (w - (cols - 1) * GAP) / cols : 460
+    return Math.max(120, colW - 42) // 减去卡片左右 padding + 边框
+  })
+  const spanMap = reactive<Record<string, number>>({})
+  const measureEl = ref<HTMLElement | null>(null)
+
+  function measureCards() {
+    nextTick(() => {
+      const nodes = measureEl.value?.querySelectorAll<HTMLElement>('[data-measure]') ?? []
+      for (const el of nodes) {
+        const key = el.dataset.measure
+        if (!key) continue
+        const h = el.scrollHeight
+        const wanted = h > FULL_ROW_H ? totalCols.value : h > TWO_COL_H ? Math.min(2, totalCols.value) : 1
+        // 测量层宽度固定为单列，与卡片实际占列无关，不会因回退产生震荡，可直接赋值
+        spanMap[key] = wanted
+      }
+    })
+  }
+
+  const cards = computed(() =>
+    filledTasks.value.map((t) => ({ ...t, span: spanMap[t.subject] ?? 1 })),
+  )
+
+  watch([filledTasks, hwFont, wallWidth], measureCards)
+  // 换班后重新判定：清空旧科目的占列记录，按新内容重新测量
+  watch(
+    () => store.current?.id,
+    () => {
+      for (const key of Object.keys(spanMap)) delete spanMap[key]
+      measureCards()
+    },
+  )
 
 // 编辑器（老师/值日生均可）
   const editor = ref<{ subject: string; content: string; dueAt: string; isNew: boolean } | null>(null)
@@ -612,7 +635,7 @@ onMounted(() => {
             v-for="t in cards"
             :key="t.subject"
             class="subject-card big"
-            :style="{ '--card-span': t.span, '--card-fs': t.fontSize + 'px' }"
+            :style="{ '--card-span': t.span }"
           >
             <div class="big-head">
               <span class="big-head-left">
@@ -637,6 +660,21 @@ onMounted(() => {
           <p v-if="!filledTasks.length" class="foot-note" style="margin: 0">
             今日作业待布置{{ isStudent ? '，老师布置后会实时出现在这里' : '' }}
           </p>
+        </div>
+
+        <!-- 隐藏测量层：按单列宽度、固定字号真实渲染内容，量出高度决定卡片占几列 -->
+        <div
+          ref="measureEl"
+          class="card-measure"
+          :style="{ width: measureW + 'px', '--hw-fs': hwFont + 'px' }"
+          aria-hidden="true"
+        >
+          <div
+            v-for="t in filledTasks"
+            :key="t.subject"
+            class="subject-content big"
+            :data-measure="t.subject"
+          >{{ t.content }}</div>
         </div>
       </div>
     </div>
@@ -1012,17 +1050,26 @@ onMounted(() => {
   font-variant-numeric: tabular-nums;
 }
 .subject-content.big {
-  /* 按内容长度自适应：不再限高、不截断、不滚动，整块作业内容默认完整展示 */
+  /* 字号固定不随内容缩小；高度随内容自然撑开，不截断、不滚动 */
   display: block;
   -webkit-line-clamp: unset;
   -webkit-box-orient: initial;
   overflow: visible;
-  font-size: var(--card-fs, var(--hw-fs, 20px));
+  font-size: var(--hw-fs, 20px);
   line-height: 1.7;
   color: var(--text);
   font-weight: 500;
   white-space: pre-wrap;
   word-break: break-word;
+}
+/* 隐藏测量层：参与渲染与布局计算，但不可见、不占位 */
+.card-measure {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
 }
 /* 顶部时间胶囊：醒目、带状态色 */
 .big-head-left {
