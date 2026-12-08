@@ -334,32 +334,12 @@ const taskContent = ref('')
 /** 上交截止时间（YYYY-MM-DDTHH:mm，可跨天），空串 = 不设置 */
 const taskDue = ref('')
 
-/** 截止快捷选项（组件生命周期内固定，避免每分钟跳变） */
-const DUE_PRESETS = (() => {
-  const base = dayjs()
-  const fri = base.day(5).hour(17).minute(0)
-  return [
-    { label: '今天 08:00', value: base.hour(8).minute(0).format('YYYY-MM-DDTHH:mm') },
-    { label: '明天 08:00', value: base.add(1, 'day').hour(8).minute(0).format('YYYY-MM-DDTHH:mm') },
-    {
-      label: '本周五 17:00',
-      value: (fri.isBefore(base) ? fri.add(1, 'week') : fri).format('YYYY-MM-DDTHH:mm'),
-    },
-  ]
-})()
-const showDueCustom = ref(false)
-function pickDue(v: string) {
-  taskDue.value = v
-  showDueCustom.value = v !== '' && !DUE_PRESETS.some((p) => p.value === v)
-}
-
 const dayTasks = computed(() => rangeTasks.value.filter((t) => t.day === taskDay.value))
 
 function syncTaskEdit() {
   const t = dayTasks.value.find((x) => x.subject === taskSubject.value)
   taskContent.value = t?.content ?? ''
   taskDue.value = t?.due_at ?? ''
-  showDueCustom.value = !!taskDue.value && !DUE_PRESETS.some((p) => p.value === taskDue.value)
 }
 
 watch(taskSubject, syncTaskEdit)
@@ -446,7 +426,6 @@ function loadTask(t: any) {
   taskSubject.value = t.subject
   taskContent.value = t.content
   taskDue.value = t.due_at ?? ''
-  showDueCustom.value = !!taskDue.value && !DUE_PRESETS.some((p) => p.value === taskDue.value)
 }
 
 /* ---------- 历史作业（按天分组查看区间内布置过的作业） ---------- */
@@ -684,23 +663,15 @@ watch([histFrom, histTo], () => {
         </div>
         <span class="task-due-label"><Icon name="clock" :size="13" /> 上交截止</span>
       </div>
-      <div class="due-presets">
-        <button
-          v-for="p in DUE_PRESETS"
-          :key="p.value"
-          class="due-preset"
-          :class="{ on: taskDue === p.value }"
-          @click="pickDue(p.value)"
-        >{{ p.label }}</button>
-        <button class="due-preset" :class="{ on: showDueCustom }" @click="showDueCustom = true">自定义</button>
-        <button v-if="taskDue" class="due-preset danger" @click="pickDue('')">清除</button>
+      <div class="due-field">
         <input
-          v-if="showDueCustom"
           v-model="taskDue"
           type="datetime-local"
           class="due-in"
-          aria-label="自定义上交截止时间"
+          style="flex: 1"
+          aria-label="上交截止时间"
         />
+        <button v-if="taskDue" class="mini danger" @click="taskDue = ''">清除</button>
       </div>
       <textarea
         v-model="taskContent"
@@ -881,31 +852,11 @@ watch([histFrom, histTo], () => {
   color: var(--primary);
   white-space: nowrap;
 }
-.due-presets {
+.due-field {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
   margin-top: 8px;
-}
-.due-preset {
-  padding: 7px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--field);
-  color: var(--muted);
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.due-preset.on {
-  background: var(--primary-soft);
-  border-color: var(--primary);
-  color: var(--primary);
-}
-.due-preset.danger {
-  color: var(--absent);
 }
 .due-in {
   font-family: inherit;

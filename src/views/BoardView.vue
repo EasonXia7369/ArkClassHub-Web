@@ -366,7 +366,6 @@ function openEditor(subject: string) {
   const t = taskOf(subject)
   const dueAt = t?.due_at ?? ''
   editor.value = { subject, content: t?.content ?? '', dueAt, isNew: !t }
-  showDueCustom.value = !!dueAt && !DUE_PRESETS.some((p) => p.value === dueAt)
 }
 async function saveTask() {
   if (!editor.value) return
@@ -473,26 +472,6 @@ function dueLevel(v?: string): 'normal' | 'soon' | 'overdue' {
   if (minutes < 0) return 'overdue'
   if (minutes <= 120) return 'soon'
   return 'normal'
-}
-
-/** 布置作业时的截止快捷选项（以当前真实日期为基准，组件生命周期内固定） */
-const DUE_PRESETS = (() => {
-  const base = dayjs()
-  const fri = base.day(5).hour(17).minute(0)
-  return [
-    { label: '今天 08:00', value: base.hour(8).minute(0).format('YYYY-MM-DDTHH:mm') },
-    { label: '明天 08:00', value: base.add(1, 'day').hour(8).minute(0).format('YYYY-MM-DDTHH:mm') },
-    {
-      label: '本周五 17:00',
-      value: (fri.isBefore(base) ? fri.add(1, 'week') : fri).format('YYYY-MM-DDTHH:mm'),
-    },
-  ]
-})()
-const showDueCustom = ref(false)
-function pickEditorDue(v: string) {
-  if (!editor.value) return
-  editor.value.dueAt = v
-  showDueCustom.value = v !== '' && !DUE_PRESETS.some((p) => p.value === v)
 }
 
 /** 该科今天已有的未交记录（按项序号），用于弹窗里选是哪一项 */
@@ -809,25 +788,16 @@ onMounted(() => {
           maxlength="300"
         ></textarea>
         <label class="flabel" style="margin-top: 10px">上交截止时间（可不填，支持跨天）</label>
-        <div class="due-presets">
-          <button
-            v-for="p in DUE_PRESETS"
-            :key="p.value"
-            class="due-preset"
-            :class="{ on: editor.dueAt === p.value }"
-            @click="pickEditorDue(p.value)"
-          >{{ p.label }}</button>
-          <button class="due-preset" :class="{ on: showDueCustom }" @click="showDueCustom = true">自定义</button>
-          <button v-if="editor.dueAt" class="due-preset danger" @click="pickEditorDue('')">清除</button>
+        <div class="due-field">
+          <input
+            v-model="editor.dueAt"
+            type="datetime-local"
+            class="ginput"
+            style="flex: 1"
+            aria-label="上交截止时间"
+          />
+          <button v-if="editor.dueAt" class="gmini danger" @click="editor.dueAt = ''">清除</button>
         </div>
-        <input
-          v-if="showDueCustom"
-          v-model="editor.dueAt"
-          type="datetime-local"
-          class="ginput"
-          style="width: 100%; margin-top: 8px"
-          aria-label="自定义上交截止时间"
-        />
         <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px">
           <button class="gbtn" @click="editor = null">取消</button>
           <button class="gbtn primary" @click="saveTask">保存</button>
@@ -1111,30 +1081,11 @@ onMounted(() => {
   border-color: var(--absent);
 }
 /* 编辑器里的截止快捷按钮 */
-.due-presets {
+.due-field {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-top: 8px;
-}
-.due-preset {
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--field);
-  color: var(--muted);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.due-preset.on {
-  background: var(--primary-soft);
-  border-color: var(--primary);
-  color: var(--primary);
-}
-.due-preset.danger {
-  color: var(--absent);
 }
 .empty-row {
   grid-column: 1 / -1;
