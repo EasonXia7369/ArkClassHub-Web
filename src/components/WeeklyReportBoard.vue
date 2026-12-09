@@ -138,6 +138,13 @@ const nm = (name: string) => (masked.value ? maskZh(name) : name)
 /* ---------- 视图模型 ---------- */
 const shortDay = (d: string) => d.slice(5)
 
+/** 周报图片的作业未交明细：去掉日期前缀，只留「科目·作业内容」，避免长串换行杂乱 */
+function shortHwDetail(s: string): string {
+  return s
+    .replace(/^\d{4}-\d{2}-\d{2}\s*/, '')
+    .replace(/^(.+?)（(.+)）$/, '$1·$2')
+}
+
 const vm = computed<ReportVM>(() => {
   const r = report.value
   const cur = mode.value === 'month'
@@ -204,7 +211,7 @@ const vm = computed<ReportVM>(() => {
     leaves: (r?.leaves ?? []).map((l: any) => ({ name: nm(l.name), range: `${l.from_day.slice(5)}~${l.to_day.slice(5)}`, reason: l.reason ?? '' })),
     homework: (r?.homework ?? [])
       .filter((h: any) => h.count)
-      .map((h: any) => ({ name: nm(h.name), count: h.count, detail: h.detail.join('；') })),
+      .map((h: any) => ({ name: nm(h.name), count: h.count, detail: h.detail.map(shortHwDetail).join('；') })),
     exam: examMeta
       ? {
           name: examMeta.name,

@@ -1,6 +1,6 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.120"
-export const BUILD_AT = "2026-12-09T00:16:28.562Z"
+export const BUILD_AT = "2026-12-09T02:23:01.815Z"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
@@ -8,6 +8,10 @@ export const CHANGELOG: ChangeEntry[] = [
     "date": "2026-12-09",
     "version": "1.0.0.120",
     "items": [
+      {
+        "tag": "修复",
+        "text": "周报长图的作业未交明细：去掉「2026-12-08」日期前缀，改为「语文·背诵课文」短格式，并给明细加安全换行，避免长串换行杂乱或溢出卡片。"
+      },
       {
         "tag": "新增",
         "text": "大板作业跨天展示：往日作业保留到其上交截止时间过后才自动消失（最近 7 天范围），今天作业始终显示；跨天卡片带「12-08 作业 · 昨日」日期标注，同科目多天各一张卡，登记未交/编辑均写回原日期。"

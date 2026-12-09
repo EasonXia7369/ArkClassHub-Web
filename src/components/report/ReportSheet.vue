@@ -248,7 +248,7 @@ defineProps<{ vm: ReportVM }>()
 
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
 .two-col h2 { margin-bottom: 16px; }
-.line-item { font-size: 23px; line-height: 1.7; margin: 0 0 6px; }
+.line-item { font-size: 23px; line-height: 1.7; margin: 0 0 6px; overflow-wrap: anywhere; word-break: break-word; }
 .line-item .muted { color: #6e6e73; }
 
 .foot { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0; }
