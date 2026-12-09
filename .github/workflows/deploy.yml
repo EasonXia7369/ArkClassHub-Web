@@ -22,6 +22,8 @@ jobs:
         run: |
           npm ci
           npm run build
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
         # VITE_API_BASE 来自 .env.production
 
       - name: Deploy to Cloudflare Pages

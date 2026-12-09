@@ -1,12 +1,13 @@
 {
   "name": "@ark/web",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0.120",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "dev:mock": "vite --mode mock",
-    "build": "vue-tsc -b && vite build",
+    "gen:version": "node scripts/gen-version.mjs",
+    "dev": "node scripts/gen-version.mjs && vite",
+    "dev:mock": "node scripts/gen-version.mjs && vite --mode mock",
+    "build": "node scripts/gen-version.mjs && vue-tsc -b && vite build",
     "preview": "vite preview"
   },
   "dependencies": {

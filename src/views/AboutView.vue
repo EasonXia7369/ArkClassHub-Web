@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { API_BASE } from '@/api'
 import { desktopBridge, type ArkWebSyncState } from '@/utils/platform'
 import BrandLogo from '@/components/BrandLogo.vue'
+import { APP_VERSION, BUILD_AT, CHANGELOG, type ChangeEntry } from '@/generated/version'
 
 /** 当前前端构建指纹（与热同步的版本对比口径一致）：入口 JS 文件名里的哈希 */
 function frontHash(): string | null {
@@ -13,10 +14,24 @@ function frontHash(): string | null {
 const front = ref(frontHash())
 const buildAt = ref('')
 try {
-  buildAt.value = new Date(__BUILD_AT__).toLocaleString('zh-CN', { hour12: false })
+  buildAt.value = new Date(BUILD_AT).toLocaleString('zh-CN', { hour12: false })
 } catch {
   buildAt.value = ''
 }
+
+/** 条目按标签着色 */
+const tagClass = (tag: string) => {
+  switch (tag) {
+    case '新增': return 'tag-add'
+    case '修复': return 'tag-fix'
+    case '优化': return 'tag-opt'
+    case '更改': return 'tag-chg'
+    case '安全': return 'tag-sec'
+    case '发布': return 'tag-rel'
+    default: return 'tag-add'
+  }
+}
+const tagLabel = (tag: string) => ({ '新增': '新功能', '修复': '修复', '优化': '优化', '更改': '调整', '安全': '安全', '发布': '发布' }[tag] ?? tag)
 
 /** 桌面壳版本（1.0.3+ 壳提供）；浏览器端为 null */
 const shellVersion = ref<string | null>(null)
@@ -60,8 +75,8 @@ onMounted(async () => {
       <div class="sec">
         <h3>版本信息</h3>
         <div class="kv">
-          <span class="k">前端构建</span>
-          <span class="v"><b class="num">{{ front ?? 'dev' }}</b><span v-if="buildAt" class="muted"> · 构建于 {{ buildAt }}</span></span>
+          <span class="k">当前版本</span>
+          <span class="v"><b class="num">v{{ APP_VERSION }}</b><span v-if="buildAt" class="muted"> · 构建于 {{ buildAt }}</span></span>
         </div>
         <div class="kv">
           <span class="k">运行环境</span>
@@ -109,6 +124,25 @@ onMounted(async () => {
         <router-link to="/terms">服务协议</router-link>
           <router-link to="/privacy">隐私政策</router-link>
         </div>
+      </div>
+
+      <div class="sec">
+        <h3>更新记录</h3>
+        <div class="changelog">
+          <div v-for="g in CHANGELOG" :key="g.date" class="entry">
+            <div class="head">
+              <span class="date">{{ g.date }}</span>
+              <span class="ver">v{{ g.version }}</span>
+            </div>
+            <div class="items">
+              <div v-for="it in g.items" :key="it.text" class="item">
+                <span class="tag" :class="tagClass(it.tag)">{{ tagLabel(it.tag) }}</span>
+                <span class="text">{{ it.text }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="foot-note" style="margin-top:8px">更新日志同步于 GitHub 仓库 CHANGELOG.md</p>
       </div>
     </div>
   </div>
@@ -200,4 +234,53 @@ onMounted(async () => {
 .links a:hover {
   text-decoration: underline;
 }
+.changelog {
+  margin: 0;
+}
+.entry {
+  margin: 0 0 14px;
+}
+.entry .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.entry .date {
+  font-size: 13px;
+  color: var(--faint);
+}
+.entry .ver {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.entry .items {
+  margin: 0;
+  padding-left: 14px;
+}
+.item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.tag {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+}
+.tag-add { background: #e7f3ff; color: #0a84ff; }
+.tag-fix { background: #fdecec; color: #ff453a; }
+.tag-opt { background: #effaf0; color: #30d158; }
+.tag-chg { background: #fdf3e3; color: #ff9f0a; }
+.tag-sec { background: #f4eaf9; color: #bf5af2; }
+.tag-rel { background: #eef3ff; color: #64a2ff; }
 </style>
