@@ -2,7 +2,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
-import { useIntervalFn } from '@vueuse/core'
 import { get, post, put } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
@@ -11,6 +10,7 @@ import QRCode from 'qrcode'
 import { useClassStore } from '@/stores/class'
 import { dk } from '@/utils/dates'
 import { useEscClose } from '@/composables/useEscClose'
+import { countdownText, useNowTicker } from '@/composables/useCountdown'
 import { parentLinkOf } from '@/utils/publicOrigin'
 import Icon from '@/components/Icon.vue'
 
@@ -80,12 +80,17 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('resize', scheduleBoardScale)
   wallObserver?.disconnect()
+  clearInterval(dueRotateTimer)
 })
 
-/* ---------- 大时钟 ---------- */
-const now = ref(dayjs())
-useIntervalFn(() => (now.value = dayjs()), 1000)
+/* ---------- 大时钟：统一用系统时钟 ticker（对齐整秒，倒计时与时钟同一时间源） ---------- */
+const nowMs = useNowTicker()
+const now = computed(() => dayjs(nowMs.value))
 const clockHM = computed(() => now.value.format('HH:mm'))
+
+/** 时间胶囊轮播：截止时间 ↔ 实时倒计时，每 3 秒切换（所有卡片同步） */
+const dueShowCountdown = ref(false)
+const dueRotateTimer = setInterval(() => (dueShowCountdown.value = !dueShowCountdown.value), 3000)
 const clockSS = computed(() => now.value.format('ss'))
 const dateLine = computed(
   () => `${now.value.format('YYYY年M月D日')} 星期${'一二三四五六日'[now.value.day() === 0 ? 6 : now.value.day() - 1]}`,
@@ -653,7 +658,10 @@ onMounted(() => {
                 <span class="subject-name">{{ t.subject }}</span>
                 <span v-if="t.day !== today" class="day-tag">{{ dayLabel(t.day) }}</span>
                 <span v-if="t.due_at" class="due-pill" :class="dueLevel(t.due_at)">
-                  <Icon name="clock" :size="14" /> 上交截止 {{ dueLabel(t.due_at) }}
+                  <Icon :name="dueShowCountdown ? 'statusLate' : 'clock'" :size="14" />
+                  <span :key="dueShowCountdown ? 'cd' : 'at'" class="due-rotate">
+                    {{ dueShowCountdown ? countdownText(t.due_at, nowMs) : `上交截止 ${dueLabel(t.due_at)}` }}
+                  </span>
                 </span>
               </span>
               <span class="big-acts">
@@ -1108,6 +1116,14 @@ onMounted(() => {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   border: 1px solid transparent;
+}
+.due-rotate {
+  display: inline-block;
+  animation: due-fade 0.32s var(--ease-spring);
+}
+@keyframes due-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }
 .due-pill.normal {
   background: var(--primary-soft);

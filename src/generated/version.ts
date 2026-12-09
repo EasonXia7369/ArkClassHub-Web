@@ -1,6 +1,6 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.120"
-export const BUILD_AT = "2026-12-09T10:18:37.717Z"
+export const BUILD_AT = "2026-12-09T12:37:12.380Z"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
@@ -8,6 +8,10 @@ export const CHANGELOG: ChangeEntry[] = [
     "date": "2026-12-09",
     "version": "1.0.0.120",
     "items": [
+      {
+        "tag": "优化",
+        "text": "界面操作反馈：桌面侧栏改为左侧垂直居中的悬浮圆角条（Dock 式），导航项与手机底导航加入按压缩放、选中弹性、悬停提亮上浮与点击涟漪动画，让每次操作都有即时视觉反馈。"
+      },
       {
         "tag": "修复",
         "text": "周报长图的作业未交明细：改为逐条独立一行（每人一块、姓名与次数一行、每条明细独占一行），保留完整日期信息；去掉会导致两列布局过早换行的 overflow-wrap:anywhere，长串只在放不下时才断。"
