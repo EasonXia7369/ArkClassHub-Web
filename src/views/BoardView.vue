@@ -88,9 +88,9 @@ const nowMs = useNowTicker()
 const now = computed(() => dayjs(nowMs.value))
 const clockHM = computed(() => now.value.format('HH:mm'))
 
-/** 时间胶囊轮播：截止时间 ↔ 实时倒计时，每 1 分钟切换（所有卡片同步） */
+/** 时间胶囊轮播：截止时间 ↔ 实时倒计时，每 3 秒切换（所有卡片同步） */
 const dueShowCountdown = ref(false)
-const dueRotateTimer = setInterval(() => (dueShowCountdown.value = !dueShowCountdown.value), 60_000)
+const dueRotateTimer = setInterval(() => (dueShowCountdown.value = !dueShowCountdown.value), 3000)
 const clockSS = computed(() => now.value.format('ss'))
 const dateLine = computed(
   () => `${now.value.format('YYYY年M月D日')} 星期${'一二三四五六日'[now.value.day() === 0 ? 6 : now.value.day() - 1]}`,

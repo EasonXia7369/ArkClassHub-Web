@@ -1,6 +1,6 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.120"
-export const BUILD_AT = "2026-12-09T12:52:12.056Z"
+export const BUILD_AT = "2026-12-09T23:34:59.763Z"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
@@ -10,7 +10,7 @@ export const CHANGELOG: ChangeEntry[] = [
     "items": [
       {
         "tag": "优化",
-        "text": "上交截止时间胶囊改为「截止时间 ↔ 实时倒计时」轮播：每 1 分钟自动切换（截止时间直显 / 距截止精确倒计时），倒计时与系统时间对齐（整秒校准，卡顿休眠后自动准确），图标随状态切换。"
+        "text": "上交截止时间胶囊改为「截止时间 ↔ 实时倒计时」轮播：每 3 秒自动切换（截止时间直显 / 距截止精确倒计时），倒计时与系统时间对齐（整秒校准，卡顿休眠后自动准确），图标随状态切换。"
       },
       {
         "tag": "优化",
