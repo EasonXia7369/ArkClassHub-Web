@@ -465,6 +465,21 @@ table {
   color: var(--present);
 }
 
+/* ---------- 操作反馈：点击涟漪（JS 动态插入，故放全局） ---------- */
+.ripple-wave {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.22;
+  pointer-events: none;
+  transform: scale(0);
+  animation: ripple-expand 0.55s ease-out forwards;
+  z-index: 0;
+}
+@keyframes ripple-expand {
+  to { transform: scale(1); opacity: 0; }
+}
+
 /* ---------- 手机端触控目标：主按钮/输入 ≥40px 高（iOS HIG / WCAG） ---------- */
 @media (max-width: 700px) {
   .gbtn {

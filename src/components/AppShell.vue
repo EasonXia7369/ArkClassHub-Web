@@ -14,6 +14,7 @@ import UndoBar from '@/components/UndoBar.vue'
 import UndoHistory from '@/components/UndoHistory.vue'
 import { useEscClose } from '@/composables/useEscClose'
 import { useUndo } from '@/composables/useUndo'
+import { spawnRipple } from '@/composables/useRipple'
 
 const route = useRoute()
 const router = useRouter()
@@ -249,7 +250,7 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
   <div class="shell">
     <!-- 桌面侧栏 -->
     <aside class="rail glass">
-      <button class="rail-logo" title="关于方舟班级中心" @click="router.push('/about')">
+      <button class="rail-logo" title="关于方舟班级中心" @pointerdown="spawnRipple" @click="router.push('/about')">
         <BrandLogo :size="26" />
       </button>
       <div class="rail-brand">方舟班级中心</div>
@@ -260,6 +261,7 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
           :to="item.to"
           class="rail-item"
           :class="{ on: route.path.startsWith(item.to) }"
+          @pointerdown="spawnRipple"
         >
           <span
             class="nav-icon-wrap ico-tile"
@@ -273,26 +275,26 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
       </nav>
       <div class="rail-foot">
         <!-- 撤销历史：有记录时才出现角标，空的时候仍可点开看说明 -->
-        <button class="rail-item" title="撤销历史" @click="undoOpen = true">
+        <button class="rail-item" title="撤销历史" @pointerdown="spawnRipple" @click="undoOpen = true">
           <span class="undo-icon-wrap">
             <Icon name="undo" :size="20" />
             <b v-if="undo.depth.value" class="badge">{{ undo.depth.value > 30 ? '30+' : undo.depth.value }}</b>
           </span>
           <span>撤销</span>
         </button>
-        <button v-if="isDesktop" class="rail-item" title="桌面设置" @click="deskPop = !deskPop">
+        <button v-if="isDesktop" class="rail-item" title="桌面设置" @pointerdown="spawnRipple" @click="deskPop = !deskPop">
           <Icon name="manage" :size="20" />
           <span>桌面</span>
         </button>
-        <button class="rail-item" title="关于" @click="router.push('/about')">
+        <button class="rail-item" title="关于" @pointerdown="spawnRipple" @click="router.push('/about')">
           <Icon name="info" :size="20" />
           <span>关于</span>
         </button>
-        <button class="rail-item" :title="isDark ? '切换浅色' : '切换深色'" @click="toggleDark()">
+        <button class="rail-item" :title="isDark ? '切换浅色' : '切换深色'" @pointerdown="spawnRipple" @click="toggleDark()">
           <Icon :name="isDark ? 'sun' : 'moon'" :size="20" />
           <span>{{ isDark ? '浅色' : '深色' }}</span>
         </button>
-        <button class="rail-item" title="退出登录" @click="logout">
+        <button class="rail-item" title="退出登录" @pointerdown="spawnRipple" @click="logout">
           <Icon name="logout" :size="20" />
           <span>退出</span>
         </button>
@@ -350,6 +352,7 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
         :to="item.to"
         class="mobile-item"
         :class="{ on: route.path.startsWith(item.to) }"
+        @pointerdown="spawnRipple"
       >
         <span
           class="nav-icon-wrap ico-tile"
@@ -514,7 +517,7 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
 
 <style scoped>
 .shell {
-  display: flex;
+  display: block;
   min-height: 100vh;
 }
 .nav-icon-wrap {
@@ -622,22 +625,28 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
   margin-top: 12px;
 }
 
-/* 侧栏 */
+/* 侧栏：左侧垂直居中的悬浮圆角条（macOS Dock 式，脱离文档流） */
 .rail {
-  position: sticky;
-  top: 0;
-  height: 100vh;
+  position: fixed;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: auto;
+  max-height: calc(100vh - 24px);
   width: 84px;
-  flex: none;
   display: flex;
   flex-direction: column;
-  border-radius: 0;
-  border-top: none;
-  border-bottom: none;
-  border-left: none;
+  border-radius: 22px;
   padding: 14px 10px;
   gap: 8px;
   z-index: 40;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18), var(--glass-inset);
+}
+/* 主列让出悬浮条占据的空间 */
+.main-col {
+  margin-left: 108px;
 }
 .rail-brand {
   text-align: center;
@@ -648,6 +657,8 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
   margin-bottom: 4px;
 }
 .rail-logo {
+  position: relative;
+  overflow: hidden;
   width: 44px;
   height: 44px;
   margin: 0 auto 6px;
@@ -661,6 +672,14 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
   cursor: pointer;
   padding: 0;
   font-family: inherit;
+  transition: transform 0.18s var(--ease-spring), box-shadow 0.18s;
+}
+.rail-logo:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(79, 110, 247, 0.4);
+}
+.rail-logo:active {
+  transform: scale(0.94);
 }
 .rail-nav {
   display: flex;
@@ -669,6 +688,8 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
   flex: 1;
 }
 .rail-item {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -683,15 +704,25 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
   border: none;
   cursor: pointer;
   font-family: inherit;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s, color 0.15s, transform 0.18s var(--ease-spring);
 }
 .rail-item:hover {
-  background: var(--field);
+  background: var(--field-hover);
   color: var(--text);
+  transform: translateY(-2px);
+}
+.rail-item:active {
+  transform: scale(0.94);
 }
 .rail-item.on {
   background: var(--primary-soft);
   color: var(--primary);
+  animation: sel-pop 0.34s var(--ease-spring);
+}
+@keyframes sel-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.09); }
+  100% { transform: scale(1); }
 }
 .rail-foot {
   display: flex;
@@ -795,6 +826,12 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
   .rail {
     display: none;
   }
+  .rail {
+    display: none;
+  }
+  .main-col {
+    margin-left: 0;
+  }
   .mobilenav {
     display: flex;
     position: fixed;
@@ -804,9 +841,13 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
     width: min(420px, calc(100vw - 20px));
     justify-content: space-around;
     padding: 6px;
+    border-radius: 20px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18), var(--glass-inset);
     z-index: 50;
   }
   .mobile-item {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -817,11 +858,20 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
     text-decoration: none;
     font-size: 10.5px;
     font-weight: 600;
-    transition: background 0.15s, color 0.15s;
+    transition: background 0.15s, color 0.15s, transform 0.18s var(--ease-spring);
+  }
+  .mobile-item:hover {
+    background: var(--field-hover);
+    color: var(--text);
+    transform: translateY(-2px);
+  }
+  .mobile-item:active {
+    transform: scale(0.94);
   }
   .mobile-item.on {
     background: var(--primary-soft);
     color: var(--primary);
+    animation: sel-pop 0.34s var(--ease-spring);
   }
   .topbar {
     padding: 12px 16px 0;
@@ -957,7 +1007,7 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
 }
 .desk-pop {
   position: fixed;
-  left: 96px;
+  left: 112px;
   bottom: 20px;
   width: min(300px, 92vw);
   padding: 14px;
