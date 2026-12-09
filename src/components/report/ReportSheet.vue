@@ -18,7 +18,7 @@ export interface ReportVM {
   compare: Array<{ label: string; cur: string; delta: string; up: boolean; good: boolean }> | null
   attendance: Array<{ seq: number; name: string; leave: number; late: number; absent: number; violate: number; total: number }>
   leaves: Array<{ name: string; range: string; reason: string }>
-  homework: Array<{ name: string; count: number; detail: string }>
+  homework: Array<{ name: string; count: number; detail: string[] }>
   exam: {
     name: string
     day: string
@@ -167,9 +167,10 @@ defineProps<{ vm: ReportVM }>()
       </div>
       <div v-if="vm.homework.length">
         <h2><span class="dot" />作业未交</h2>
-        <p v-for="(h, i) in vm.homework" :key="i" class="line-item">
-          <b>{{ h.name }}</b>（{{ h.count }} 次）<span class="muted">：{{ h.detail }}</span>
-        </p>
+        <div v-for="(h, i) in vm.homework" :key="i" class="hw-person">
+          <p class="line-item"><b>{{ h.name }}</b>（{{ h.count }} 次）</p>
+          <p v-for="(d, j) in h.detail" :key="j" class="hw-detail-line">{{ d }}</p>
+        </div>
       </div>
     </section>
 
@@ -248,8 +249,18 @@ defineProps<{ vm: ReportVM }>()
 
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
 .two-col h2 { margin-bottom: 16px; }
-.line-item { font-size: 23px; line-height: 1.7; margin: 0 0 6px; overflow-wrap: anywhere; word-break: break-word; }
+/* 不设 overflow-wrap:anywhere —— 它会缩小最小内容宽度，使两列布局里过早换行 */
+.line-item { font-size: 23px; line-height: 1.7; margin: 0 0 4px; overflow-wrap: break-word; }
 .line-item .muted { color: #6e6e73; }
+.hw-person { margin: 0 0 12px; }
+.hw-detail-line {
+  font-size: 19px;
+  line-height: 1.6;
+  color: #6e6e73;
+  margin: 0 0 2px;
+  padding-left: 12px;
+  overflow-wrap: break-word;
+}
 
 .foot { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0; }
 .foot-brand { display: flex; align-items: center; gap: 12px; font-size: 22px; color: #a1a1a6; }

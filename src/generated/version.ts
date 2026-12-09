@@ -1,6 +1,6 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.120"
-export const BUILD_AT = "2026-12-09T02:23:01.815Z"
+export const BUILD_AT = "2026-12-09T02:48:00.068Z"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
@@ -10,7 +10,7 @@ export const CHANGELOG: ChangeEntry[] = [
     "items": [
       {
         "tag": "修复",
-        "text": "周报长图的作业未交明细：去掉「2026-12-08」日期前缀，改为「语文·背诵课文」短格式，并给明细加安全换行，避免长串换行杂乱或溢出卡片。"
+        "text": "周报长图的作业未交明细：改为逐条独立一行（每人一块、姓名与次数一行、每条明细独占一行），保留完整日期信息；去掉会导致两列布局过早换行的 overflow-wrap:anywhere，长串只在放不下时才断。"
       },
       {
         "tag": "新增",
