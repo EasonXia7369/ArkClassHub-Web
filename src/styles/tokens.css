@@ -1,8 +1,8 @@
 /*
- * 班级中心设计令牌 v2 —— Apple HIG 材质 + shadcn 中性骨架
- * 基底：苹果 Liquid Glass（vibrancy 材质、连续圆角、弹性动效）
- * 骨架：shadcn 式中性色阶、1px 边框、克制间距、焦点态
- * 字体：MiSans（分片 webfont）+ 系统回退；数字走 SF/Bahnschrift 风
+ * 班级中心设计令牌 v3 —— Airtable 设计语言 + 玻璃材质骨架
+ * 依据：awesome-design-md / airtable（WordPress 式编辑气质、近黑墨色 CTA、签名色板块卡）
+ * 保留：MiSans 字体、深浅色主题、Liquid Glass 材质、弹性动效
+ * 改造：近黑墨色主色、签名色系统地给板块上色、分级圆角(6/10/12)、白画布
  */
 
 /* ---------- 深色主题 ---------- */
@@ -29,11 +29,11 @@
   --muted: #98989d;
   --faint: #6e6e73;
 
-  /* 苹果系统蓝 + 语义色（暗色变体） */
-  --primary: #0a84ff;
-  --primary-dark: #3395ff;
-  --primary-soft: rgba(10, 132, 255, 0.16);
-  --on-primary: #ffffff;
+  /* Airtable 近黑墨色主色（暗色变体：提亮为可读的浅墨） */
+  --primary: #e8ebf0;
+  --primary-dark: #ffffff;
+  --primary-soft: rgba(232, 235, 240, 0.14);
+  --on-primary: #181d26;
 
   --present: #30d158;
   --present-bg: rgba(48, 209, 88, 0.14);
@@ -46,30 +46,32 @@
   --violate: #bf5af2;
   --violate-bg: rgba(191, 90, 242, 0.15);
 
-  /* 板块主题色（导航/区块图标 tile，图标级点缀；暗色变体） */
-  --tile-board: #0a84ff;
-  --tile-board-bg: rgba(10, 132, 255, 0.18);
-  --tile-attend: #30d158;
-  --tile-attend-bg: rgba(48, 209, 88, 0.16);
-  --tile-hw: #ff9f0a;
-  --tile-hw-bg: rgba(255, 159, 10, 0.16);
-  --tile-msg: #ff375f;
-  --tile-msg-bg: rgba(255, 55, 95, 0.16);
-  --tile-manage: #bf5af2;
-  --tile-manage-bg: rgba(191, 90, 242, 0.16);
-  --tile-exam: #40c8e0;
-  --tile-exam-bg: rgba(64, 200, 224, 0.16);
+  /* 板块主题色：Airtable 签名色（珊瑚/深绿/桃/深蓝）按板块分配，暗色变体 */
+  --tile-board: #e8ebf0;
+  --tile-board-bg: rgba(232, 235, 240, 0.16);
+  --tile-attend: #5db872;
+  --tile-attend-bg: rgba(93, 184, 114, 0.18);
+  --tile-hw: #e8a55a;
+  --tile-hw-bg: rgba(232, 165, 90, 0.18);
+  --tile-msg: #f07a5a;
+  --tile-msg-bg: rgba(240, 122, 90, 0.18);
+  --tile-manage: #b9a3f5;
+  --tile-manage-bg: rgba(185, 163, 245, 0.18);
+  --tile-exam: #6fb4d8;
+  --tile-exam-bg: rgba(111, 180, 216, 0.18);
 
-  /* 首页 hero 卡（时钟）：全页唯一渐变面 */
-  --hero-grad: linear-gradient(135deg, #0a5cff 0%, #3a5be0 55%, #5e5ce6 100%);
+  /* 首页 hero 卡（时钟）：Airtable 深墨签名色，全页唯一渐变面 */
+  --hero-grad: linear-gradient(135deg, #181d26 0%, #1d2b45 55%, #254fad 100%);
   --hero-glow: radial-gradient(120% 90% at 90% -10%, rgba(255, 255, 255, 0.18), transparent 55%);
   --on-hero: #ffffff;
   --on-hero-soft: rgba(255, 255, 255, 0.72);
 
   --shadow: 0 12px 40px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.3);
-  --radius: 24px;
-  --radius-sm: 12px;
-  --radius-lg: 36px;
+  /* Airtable 分级圆角：sm=6（输入） md=10（卡片） lg=12（主按钮/签名卡） pill=9999 */
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-lg: 20px;
+  --radius-xs: 6px;
 
   color-scheme: dark;
 }
@@ -95,9 +97,10 @@
   --muted: #6e6e73;
   --faint: #a1a1a6;
 
-  --primary: #007aff;
-  --primary-dark: #0071e3;
-  --primary-soft: rgba(0, 122, 255, 0.1);
+  /* Airtable 近黑墨色主色：自信、最终感，不用蓝 */
+  --primary: #181d26;
+  --primary-dark: #0d1218;
+  --primary-soft: rgba(24, 29, 38, 0.08);
   --on-primary: #ffffff;
 
   --present: #34c759;
@@ -111,30 +114,32 @@
   --violate: #af52de;
   --violate-bg: rgba(175, 82, 222, 0.1);
 
-  /* 板块主题色（导航/区块图标 tile，图标级点缀；浅色变体） */
-  --tile-board: #007aff;
-  --tile-board-bg: rgba(0, 122, 255, 0.11);
-  --tile-attend: #34c759;
-  --tile-attend-bg: rgba(52, 199, 89, 0.12);
-  --tile-hw: #ff9500;
-  --tile-hw-bg: rgba(255, 149, 0, 0.12);
-  --tile-msg: #ff2d55;
-  --tile-msg-bg: rgba(255, 45, 85, 0.1);
-  --tile-manage: #af52de;
-  --tile-manage-bg: rgba(175, 82, 222, 0.11);
-  --tile-exam: #30b0c7;
-  --tile-exam-bg: rgba(48, 176, 199, 0.12);
+  /* 板块主题色：Airtable 签名色（近黑/森绿/桃/珊瑚/薰衣草/青），浅色变体 */
+  --tile-board: #181d26;
+  --tile-board-bg: rgba(24, 29, 38, 0.1);
+  --tile-attend: #19874d;
+  --tile-attend-bg: rgba(25, 135, 77, 0.11);
+  --tile-hw: #b25000;
+  --tile-hw-bg: rgba(178, 80, 0, 0.1);
+  --tile-msg: #aa2d00;
+  --tile-msg-bg: rgba(170, 45, 0, 0.09);
+  --tile-manage: #0a2e0e;
+  --tile-manage-bg: rgba(10, 46, 14, 0.1);
+  --tile-exam: #254fad;
+  --tile-exam-bg: rgba(37, 79, 173, 0.1);
 
-  /* 首页 hero 卡（时钟）：全页唯一渐变面 */
-  --hero-grad: linear-gradient(135deg, #007aff 0%, #2f6bff 55%, #5856d6 100%);
+  /* 首页 hero 卡（时钟）：Airtable 深墨签名色，全页唯一渐变面 */
+  --hero-grad: linear-gradient(135deg, #181d26 0%, #243351 55%, #2f5bb8 100%);
   --hero-glow: radial-gradient(120% 90% at 90% -10%, rgba(255, 255, 255, 0.22), transparent 55%);
   --on-hero: #ffffff;
   --on-hero-soft: rgba(255, 255, 255, 0.75);
 
   --shadow: 0 10px 32px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
-  --radius: 24px;
-  --radius-sm: 12px;
-  --radius-lg: 36px;
+  /* Airtable 分级圆角 */
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-lg: 20px;
+  --radius-xs: 6px;
 
   color-scheme: light;
 }

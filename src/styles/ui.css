@@ -97,10 +97,13 @@
   border-color: transparent;
   color: var(--on-primary);
   font-weight: 600;
+  /* Airtable：主按钮 12px 圆角，近黑墨色，白字，自信而克制 */
+  border-radius: 12px;
 }
 
 .gbtn.primary:hover {
   background: var(--primary-dark);
+  filter: none;
 }
 
 /* ghost：无底无框，悬停浮起（对应 shadcn ghost） */
