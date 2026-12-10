@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import AppShell from '@/components/AppShell.vue'
 import UpdateNotice from '@/components/UpdateNotice.vue'
 import { useUpdateNotice } from '@/composables/useUpdateNotice'
+import { installGlobalRipple } from '@/composables/useRipple'
 
 const route = useRoute()
 const isShell = computed(() => !route.meta.public)
 
 const { check } = useUpdateNotice()
+let uninstallRipple: (() => void) | null = null
 onMounted(() => {
   check()
+  uninstallRipple = installGlobalRipple()
 })
+onBeforeUnmount(() => uninstallRipple?.())
 </script>
 
 <template>

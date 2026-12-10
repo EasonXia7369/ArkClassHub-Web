@@ -14,7 +14,6 @@ import UndoBar from '@/components/UndoBar.vue'
 import UndoHistory from '@/components/UndoHistory.vue'
 import { useEscClose } from '@/composables/useEscClose'
 import { useUndo } from '@/composables/useUndo'
-import { spawnRipple } from '@/composables/useRipple'
 
 const route = useRoute()
 const router = useRouter()
@@ -250,7 +249,7 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
   <div class="shell">
     <!-- 桌面侧栏 -->
     <aside class="rail glass">
-      <button class="rail-logo" title="关于方舟班级中心" @pointerdown="spawnRipple" @click="router.push('/about')">
+      <button class="rail-logo" title="关于方舟班级中心" @click="router.push('/about')">
         <BrandLogo :size="26" />
       </button>
       <div class="rail-brand">方舟班级中心</div>
@@ -261,7 +260,6 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
           :to="item.to"
           class="rail-item"
           :class="{ on: route.path.startsWith(item.to) }"
-          @pointerdown="spawnRipple"
         >
           <span
             class="nav-icon-wrap ico-tile"
@@ -275,26 +273,26 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
       </nav>
       <div class="rail-foot">
         <!-- 撤销历史：有记录时才出现角标，空的时候仍可点开看说明 -->
-        <button class="rail-item" title="撤销历史" @pointerdown="spawnRipple" @click="undoOpen = true">
+        <button class="rail-item" title="撤销历史" @click="undoOpen = true">
           <span class="undo-icon-wrap">
             <Icon name="undo" :size="20" />
             <b v-if="undo.depth.value" class="badge">{{ undo.depth.value > 30 ? '30+' : undo.depth.value }}</b>
           </span>
           <span>撤销</span>
         </button>
-        <button v-if="isDesktop" class="rail-item" title="桌面设置" @pointerdown="spawnRipple" @click="deskPop = !deskPop">
+        <button v-if="isDesktop" class="rail-item" title="桌面设置" @click="deskPop = !deskPop">
           <Icon name="manage" :size="20" />
           <span>桌面</span>
         </button>
-        <button class="rail-item" title="关于" @pointerdown="spawnRipple" @click="router.push('/about')">
+        <button class="rail-item" title="关于" @click="router.push('/about')">
           <Icon name="info" :size="20" />
           <span>关于</span>
         </button>
-        <button class="rail-item" :title="isDark ? '切换浅色' : '切换深色'" @pointerdown="spawnRipple" @click="toggleDark()">
+        <button class="rail-item" :title="isDark ? '切换浅色' : '切换深色'" @click="toggleDark()">
           <Icon :name="isDark ? 'sun' : 'moon'" :size="20" />
           <span>{{ isDark ? '浅色' : '深色' }}</span>
         </button>
-        <button class="rail-item" title="退出登录" @pointerdown="spawnRipple" @click="logout">
+        <button class="rail-item" title="退出登录" @click="logout">
           <Icon name="logout" :size="20" />
           <span>退出</span>
         </button>
@@ -352,7 +350,6 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
         :to="item.to"
         class="mobile-item"
         :class="{ on: route.path.startsWith(item.to) }"
-        @pointerdown="spawnRipple"
       >
         <span
           class="nav-icon-wrap ico-tile"

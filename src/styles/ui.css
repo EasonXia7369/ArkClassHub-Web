@@ -465,7 +465,40 @@ table {
   color: var(--present);
 }
 
-/* ---------- 操作反馈：点击涟漪（JS 动态插入，故放全局） ---------- */
+/* ---------- 全局操作反馈：所有按钮/链接/可点区 ----------
+ * :where() 零优先级，不覆盖各组件自己的 hover/active 规则；只补齐缺失的反馈。
+ */
+:where(button, a[href], [role='button'], .gmini, .mini, .nav, .seg-btn,
+       .stu, .cell, .item-tab, .miss-item, .miss-stu, .subject-card,
+       .parent-card, .send-btn, .menu-item, .more-item):not(:disabled):not([aria-disabled='true']) {
+  position: relative;
+  transition:
+    background var(--dur-fast) var(--ease-spring),
+    color var(--dur-fast) var(--ease-spring),
+    transform var(--dur-fast) var(--ease-spring),
+    filter var(--dur-fast) var(--ease-spring),
+    box-shadow var(--dur-fast) var(--ease-spring);
+}
+:where(button, a[href], [role='button'], .gmini, .mini, .nav, .seg-btn,
+       .stu, .cell, .item-tab, .miss-item, .miss-stu, .subject-card,
+       .parent-card, .send-btn, .menu-item, .more-item):not(:disabled):not([aria-disabled='true']):hover {
+  filter: brightness(1.08);
+}
+:where(button, a[href], [role='button'], .gmini, .mini, .nav, .seg-btn,
+       .stu, .cell, .item-tab, .miss-item, .miss-stu, .subject-card,
+       .parent-card, .send-btn, .menu-item, .more-item):not(:disabled):not([aria-disabled='true']):active {
+  transform: scale(0.96);
+}
+
+/* 点击涟漪：wrapper 裁剪到元素圆角，不改动元素自身 overflow（避免裁掉角标） */
+.ripple-wrap {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
 .ripple-wave {
   position: absolute;
   border-radius: 50%;
