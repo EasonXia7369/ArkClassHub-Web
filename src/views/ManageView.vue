@@ -330,6 +330,9 @@ async function initSettings() {
   quoteCats.value = Array.isArray(qc?.cats) ? [...qc.cats] : ['i', 'd']
   quoteMaxLength.value = Number(qc?.max_length) || 30
   quoteRefresh.value = Number(qc?.refresh_minutes) || 0
+  quoteLines.value = Array.isArray(qc?.lines)
+    ? qc.lines.map((x: any) => ({ text: String(x?.text ?? ''), author: String(x?.author ?? '') }))
+    : []
   if (store.current) {
     try {
       const qp = await get<{ phrases: string[] }>('/api/classes/' + store.current.id + '/quick-phrases')
@@ -340,7 +343,7 @@ async function initSettings() {
   }
 }
 
-/* 每日寄语来源（内置诗词 / 一言接口） */
+/* 每日寄语来源（内置句子 / 一言接口） */
 const HITOKOTO_CATS: Array<{ code: string; label: string }> = [
   { code: 'a', label: '动画' },
   { code: 'b', label: '漫画' },
@@ -355,6 +358,15 @@ const HITOKOTO_CATS: Array<{ code: string; label: string }> = [
   { code: 'l', label: '抖机灵' },
 ]
 const quoteSource = ref<'builtin' | 'hitokoto'>('builtin')
+/** 自定义内置句子（句子 + 作者两栏）；留空则大板回退到默认内置句子 */
+const quoteLines = ref<Array<{ text: string; author: string }>>([])
+function addQuoteLine() {
+  if (quoteLines.value.length >= 200) return
+  quoteLines.value.push({ text: '', author: '' })
+}
+function removeQuoteLine(i: number) {
+  quoteLines.value.splice(i, 1)
+}
 const quoteCats = ref<string[]>(['i', 'd'])
 const quoteMaxLength = ref(30)
 /** 一言切换周期（分钟），0 = 每天一条 */
@@ -379,15 +391,36 @@ async function saveQuoteConfig() {
     toast('至少选择一个句子分类')
     return
   }
+  // 内置句子：过滤空行，校验长度
+  const lines = quoteLines.value
+    .map((x) => ({ text: x.text.trim(), author: x.author.trim() }))
+    .filter((x) => x.text)
+  if (quoteSource.value === 'builtin') {
+    if (lines.length > 200) {
+      toast('最多 200 条句子')
+      return
+    }
+    if (lines.some((x) => x.text.length > 80)) {
+      toast('每条句子最多 80 字')
+      return
+    }
+  }
   try {
     const res = await put<{ config: any }>(`/api/classes/${store.current!.id}/quote-config`, {
       source: quoteSource.value,
       cats: quoteCats.value,
       max_length: quoteMaxLength.value,
       refresh_minutes: quoteRefresh.value,
+      lines,
     })
     if (store.current) store.current.quote_config = JSON.stringify(res.config)
-    toast(quoteSource.value === 'hitokoto' ? '已切换为一言接口，回到大板即生效' : '已切换为内置诗词')
+    toast(
+      quoteSource.value === 'hitokoto'
+        ? '已切换为一言接口，回到大板即生效'
+        : lines.length
+          ? `已保存 ${lines.length} 条内置句子，回到大板即生效`
+          : '已恢复默认内置句子，回到大板即生效',
+    )
   } catch (e: any) {
     toast(e.message)
   }
@@ -835,10 +868,21 @@ useEscClose(showCreate, () => (showCreate.value = false))
       </template>
 
       <h3 class="sec-title" style="margin-top: 20px">每日寄语来源</h3>
-      <p class="foot-note" style="margin: 0 0 8px">大板寄语卡的句子来源。内置为精选古诗词（按日期轮换）；一言接口来自 hitokoto.cn，切换周期可调。</p>
+      <p class="foot-note" style="margin: 0 0 8px">大板寄语卡的句子来源。内置句子可自行添加（留空则使用默认 28 条）；一言接口来自 hitokoto.cn。</p>
       <div class="gseg">
-        <button :class="{ on: quoteSource === 'builtin' }" @click="quoteSource = 'builtin'">内置诗词</button>
+        <button :class="{ on: quoteSource === 'builtin' }" @click="quoteSource = 'builtin'">内置句子</button>
         <button :class="{ on: quoteSource === 'hitokoto' }" @click="quoteSource = 'hitokoto'">一言接口</button>
+      </div>
+      <div v-if="quoteSource === 'builtin'" style="margin-top: 10px">
+        <p class="foot-note" style="margin: 0 0 6px">自定义句子（句子 + 作者，最多 200 条、每句 ≤80 字；留空则恢复默认内置句子）：</p>
+        <div class="quote-lines">
+          <div v-for="(line, i) in quoteLines" :key="i" class="quote-line">
+            <input v-model="line.text" class="ginput" placeholder="句子内容" maxlength="80" />
+            <input v-model="line.author" class="ginput" placeholder="作者（可空）" maxlength="40" style="width: 130px" />
+            <button class="gmini danger" title="删除这条" @click="removeQuoteLine(i)">×</button>
+          </div>
+          <button class="gmini" :disabled="quoteLines.length >= 200" @click="addQuoteLine">＋ 添加一条</button>
+        </div>
       </div>
       <div v-if="quoteSource === 'hitokoto'" style="margin-top: 10px">
         <p class="foot-note" style="margin: 0 0 6px">句子分类（可多选）：</p>
@@ -855,12 +899,12 @@ useEscClose(showCreate, () => (showCreate.value = false))
           <span class="foot-note">最大长度（10–100 字）：</span>
           <input v-model.number="quoteMaxLength" class="ginput" type="number" min="10" max="100" style="width: 90px" />
         </div>
-        <div class="row" style="margin-top: 10px; align-items: center">
-          <span class="foot-note">切换周期：</span>
-          <select v-model.number="quoteRefresh" class="gselect" style="width: auto">
-            <option v-for="opt in QUOTE_REFRESH_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-          </select>
-        </div>
+      </div>
+      <div class="row" style="margin-top: 10px; align-items: center">
+        <span class="foot-note">切换周期：</span>
+        <select v-model.number="quoteRefresh" class="gselect" style="width: auto">
+          <option v-for="opt in QUOTE_REFRESH_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+        </select>
       </div>
       <button class="gbtn primary" style="margin-top: 12px" @click="saveQuoteConfig">保存寄语设置</button>
 
@@ -1241,6 +1285,29 @@ useEscClose(showCreate, () => (showCreate.value = false))
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.quote-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.quote-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.quote-line .ginput:first-child {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  .quote-line .ginput {
+    width: 100%;
+    flex: 1;
+  }
 }
 .parent-qr {
   width: min(160px, 40vw);

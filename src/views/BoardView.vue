@@ -130,15 +130,6 @@ const QUOTES = [
   { text: '千淘万漉虽辛苦，吹尽狂沙始到金。', author: '刘禹锡《浪淘沙》' },
   { text: '劝君莫惜金缕衣，劝君惜取少年时。', author: '杜秋娘《金缕衣》' },
 ]
-const builtinQuote = computed(
-  () => QUOTES[Math.floor((now.value.valueOf() / 86400000) * 2654435761) % QUOTES.length],
-)
-
-/* 一言接口：班级配置了 hitokoto 来源时，按分类拉取，按配置的切换周期轮换（本机缓存） */
-const HITOKOTO_URL = 'https://v1.hitokoto.cn/'
-const hitokoto = ref<{ text: string; author: string } | null>(null)
-const quote = computed(() => hitokoto.value ?? builtinQuote.value)
-
 const quoteCfg = computed(() => {
   let cfg: any = store.current?.quote_config
   if (typeof cfg === 'string') {
@@ -151,11 +142,11 @@ const quoteCfg = computed(() => {
   return cfg
 })
 
-/** 切换周期（分钟）：0 = 每天一条；下限 5，与服务端校验一致 */
+/** 切换周期（分钟）：0 = 每天一条；下限 5，与服务端校验一致。内置句子与一言接口都支持 */
 const quoteRefreshMinutes = computed(() => {
   const cfg = quoteCfg.value
   const m = Number(cfg?.refresh_minutes) || 0
-  return cfg?.source === 'hitokoto' && m >= 5 ? Math.min(1440, m) : 0
+  return m >= 5 ? Math.min(1440, m) : 0
 })
 
 /** 当前轮换桶：按天用日期串；按分钟用时间窗口序号（随大板时钟到点自动换句） */
@@ -164,6 +155,22 @@ const quoteBucket = computed(() => {
   if (!m) return today
   return Math.floor(now.value.valueOf() / (m * 60000))
 })
+
+/** 内置句子：老师自定义列表优先（按切换周期轮换），留空则用默认 28 条 */
+const builtinQuote = computed(() => {
+  const cfg = quoteCfg.value
+  const custom = Array.isArray(cfg?.lines) ? cfg.lines.filter((x: any) => x?.text?.trim()) : []
+  const pool = custom.length ? custom : QUOTES
+  const seed = String(quoteBucket.value)
+  let h = 0
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0
+  return pool[h % pool.length] ?? QUOTES[0]
+})
+
+/* 一言接口：班级配置了 hitokoto 来源时，按分类拉取，按配置的切换周期轮换（本机缓存） */
+const HITOKOTO_URL = 'https://v1.hitokoto.cn/'
+const hitokoto = ref<{ text: string; author: string } | null>(null)
+const quote = computed(() => hitokoto.value ?? builtinQuote.value)
 
 const quoteFingerprint = computed(() => {
   const cfg = quoteCfg.value
@@ -615,7 +622,7 @@ onMounted(() => {
         <div class="glass quote-card">
           <Icon name="quote" :size="18" class="quote-icon" />
           <p class="quote-text">{{ quote.text }}</p>
-          <p class="quote-author">{{ quote.author }}</p>
+          <p class="quote-author">{{ quote.author || '班级寄语' }}</p>
         </div>
       </div>
 
