@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { get, post, put, del } from '@/api'
 import { useAi } from '@/composables/useAi'
+import { usePersonalization, type IconStyle, type ThemeColor, type HeroStyle, type Density } from '@/composables/usePersonalization'
 import { saveFile } from '@/utils/platform'
 import { parentLinkOf } from '@/utils/publicOrigin'
 import { useEscClose } from '@/composables/useEscClose'
@@ -21,6 +22,7 @@ const route = useRoute()
 const auth = useAuthStore()
 const store = useClassStore()
 const { invalidate: invalidateAi } = useAi()
+const { state: personal } = usePersonalization()
 
 const isAdmin = computed(() => auth.user?.role === 'admin')
 const isStudent = computed(() => auth.user?.role === 'student')
@@ -867,6 +869,42 @@ useEscClose(showCreate, () => (showCreate.value = false))
         </div>
       </template>
 
+      <h3 class="sec-title" style="margin-top: 20px">个性化</h3>
+      <p class="foot-note" style="margin: 0 0 8px">仅保存在本机浏览器，换设备不生效；修改后全站立即更新。</p>
+      <div class="personal-grid">
+        <label class="personal-item">
+          <span>图标风格</span>
+          <div class="gseg">
+            <button :class="{ on: personal.iconStyle === 'vivid' }" @click="personal.iconStyle = 'vivid'">鲜明</button>
+            <button :class="{ on: personal.iconStyle === 'soft' }" @click="personal.iconStyle = 'soft'">柔和</button>
+          </div>
+        </label>
+        <label class="personal-item">
+          <span>主题色</span>
+          <div class="gseg">
+            <button :class="{ on: personal.themeColor === 'ink' }" @click="personal.themeColor = 'ink'">墨黑</button>
+            <button :class="{ on: personal.themeColor === 'blue' }" @click="personal.themeColor = 'blue'">蓝</button>
+            <button :class="{ on: personal.themeColor === 'green' }" @click="personal.themeColor = 'green'">绿</button>
+            <button :class="{ on: personal.themeColor === 'coral' }" @click="personal.themeColor = 'coral'">珊瑚</button>
+          </div>
+        </label>
+        <label class="personal-item">
+          <span>时钟卡样式</span>
+          <div class="gseg">
+            <button :class="{ on: personal.heroStyle === 'ink' }" @click="personal.heroStyle = 'ink'">深墨</button>
+            <button :class="{ on: personal.heroStyle === 'blue' }" @click="personal.heroStyle = 'blue'">蓝紫</button>
+            <button :class="{ on: personal.heroStyle === 'plain' }" @click="personal.heroStyle = 'plain'">素色</button>
+          </div>
+        </label>
+        <label class="personal-item">
+          <span>界面密度</span>
+          <div class="gseg">
+            <button :class="{ on: personal.density === 'comfortable' }" @click="personal.density = 'comfortable'">标准</button>
+            <button :class="{ on: personal.density === 'compact' }" @click="personal.density = 'compact'">紧凑</button>
+          </div>
+        </label>
+      </div>
+
       <h3 class="sec-title" style="margin-top: 20px">每日寄语来源</h3>
       <p class="foot-note" style="margin: 0 0 8px">大板寄语卡的句子来源。内置句子可自行添加（留空则使用默认 28 条）；一言接口来自 hitokoto.cn。</p>
       <div class="gseg">
@@ -1285,6 +1323,24 @@ useEscClose(showCreate, () => (showCreate.value = false))
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.personal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 18px;
+}
+.personal-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.personal-item > span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.personal-item .gseg {
+  align-self: flex-start;
 }
 .quote-lines {
   display: flex;

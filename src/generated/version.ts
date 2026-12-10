@@ -1,6 +1,6 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.120"
-export const BUILD_AT = "2026-12-10T03:29:43.235Z"
+export const BUILD_AT = "2026-12-10T04:05:05.720Z"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
@@ -8,6 +8,10 @@ export const CHANGELOG: ChangeEntry[] = [
     "date": "2026-12-10",
     "version": "1.0.0.120",
     "items": [
+      {
+        "tag": "优化",
+        "text": "界面设计按 Airtable 设计语言重做全局令牌：近黑墨色主色与按钮、签名色按板块分配（出勤绿/作业橙/考试蓝/消息珊瑚/管理深绿）、分级圆角（6/10/12px）、深墨时钟卡；保留 MiSans、玻璃材质与深浅色主题。"
+      },
       {
         "tag": "新增",
         "text": "每日寄语「内置诗词」改为「内置句子」：老师可在班级设置里自定义句子库（句子+作者两栏，最多 200 条、每句 ≤80 字），留空则恢复默认 28 条；内置句子与一言接口都支持切换周期（每天一条 / 每 N 分钟）。"

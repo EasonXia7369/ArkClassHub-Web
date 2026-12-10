@@ -772,7 +772,7 @@ useEscClose(trendStudent, () => (trendStudent.value = null))
     </p>
     <div v-else class="exam-list">
       <button v-for="e in exams" :key="e.id" class="exam-item" @click="openExam(e.id)">
-        <span class="ico-tile" style="--tile-color: var(--tile-exam)">
+        <span class="ico-tile" style="--tile-color: var(--ico-exam)">
           <Icon name="exam" :size="20" />
         </span>
         <span class="exam-meta">

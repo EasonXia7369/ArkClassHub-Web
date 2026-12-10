@@ -60,6 +60,21 @@
   --tile-exam: #6fb4d8;
   --tile-exam-bg: rgba(111, 180, 216, 0.18);
 
+  /* 图标专用鲜明色（暗色变体）：细线条图标需高饱和高明度；签名深色只用于大面积卡片 */
+  --ico-board: #8ac6ff;
+  --ico-attend: #63e68f;
+  --ico-hw: #ffc078;
+  --ico-msg: #ff8fa3;
+  --ico-manage: #c9b1ff;
+  --ico-exam: #7fe0f0;
+  /* 柔和变体 */
+  --ico-soft-board: #8ab4e8;
+  --ico-soft-attend: #86c79c;
+  --ico-soft-hw: #e0b184;
+  --ico-soft-msg: #d99cae;
+  --ico-soft-manage: #b9a3e8;
+  --ico-soft-exam: #93cfdd;
+
   /* 首页 hero 卡（时钟）：Airtable 深墨签名色，全页唯一渐变面 */
   --hero-grad: linear-gradient(135deg, #181d26 0%, #1d2b45 55%, #254fad 100%);
   --hero-glow: radial-gradient(120% 90% at 90% -10%, rgba(255, 255, 255, 0.18), transparent 55%);
@@ -127,6 +142,21 @@
   --tile-manage-bg: rgba(10, 46, 14, 0.1);
   --tile-exam: #254fad;
   --tile-exam-bg: rgba(37, 79, 173, 0.1);
+
+  /* 图标专用鲜明色（浅色变体）：比签名色亮，细线条清晰醒目 */
+  --ico-board: #1b61c9;
+  --ico-attend: #2f9e44;
+  --ico-hw: #e8590c;
+  --ico-msg: #e0315a;
+  --ico-manage: #7048e8;
+  --ico-exam: #1098ad;
+  /* 柔和变体 */
+  --ico-soft-board: #5c7cfa;
+  --ico-soft-attend: #66a37a;
+  --ico-soft-hw: #d9966a;
+  --ico-soft-msg: #c4758c;
+  --ico-soft-manage: #9b86d4;
+  --ico-soft-exam: #6aa9b8;
 
   /* 首页 hero 卡（时钟）：Airtable 深墨签名色，全页唯一渐变面 */
   --hero-grad: linear-gradient(135deg, #181d26 0%, #243351 55%, #2f5bb8 100%);
@@ -197,6 +227,26 @@ body {
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* 个性化：柔和图标风格（html[data-icons=soft]） */
+:root[data-icons='soft'] {
+  --ico-board: var(--ico-soft-board);
+  --ico-attend: var(--ico-soft-attend);
+  --ico-hw: var(--ico-soft-hw);
+  --ico-msg: var(--ico-soft-msg);
+  --ico-manage: var(--ico-soft-manage);
+  --ico-exam: var(--ico-soft-exam);
+}
+
+/* 个性化：紧凑密度（本机设置写入 html[data-density]） */
+:root[data-density='compact'] body {
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+:root[data-density='compact'] .card,
+:root[data-density='compact'] .glass {
+  padding: 12px 16px;
 }
 
 /* 键盘焦点环（shadcn 式 ring） */

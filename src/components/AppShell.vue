@@ -263,7 +263,7 @@ useEscClose(menuOpen, () => (menuOpen.value = false))
         >
           <span
             class="nav-icon-wrap ico-tile"
-            :style="{ '--tile-color': `var(--tile-${item.key})`, '--tile-bg': `var(--tile-${item.key}-bg)` }"
+            :style="{ '--tile-color': `var(--ico-${item.key})`, '--tile-bg': `var(--tile-${item.key}-bg)` }"
           >
             <Icon :name="item.icon" :size="19" />
             <b v-if="item.badge && msgUnread" class="badge">{{ msgUnread > 99 ? '99+' : msgUnread }}</b>
