@@ -1,12 +1,22 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.120"
-export const BUILD_AT = "2026-12-10T10:28:07.774Z"
+export const BUILD_AT = "2026-12-11T10:14:46.155Z"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    "date": "2026-12-10",
+    "date": "2026-12-11",
     "version": "1.0.0.120",
+    "items": [
+      {
+        "tag": "新增",
+        "text": "个性化背景：管理页可上传本地图片作全站背景（自动压缩至最长边 1920px / JPEG 0.82 后存本机，避免超出 localStorage 配额），可调虚化程度（0–20px 滑块）与暗化蒙版（0–80%）；有图片时自动隐藏默认渐变光斑，独立背景层虚化不影响内容可读性。"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-10",
+    "version": "1.0.0.118",
     "items": [
       {
         "tag": "新增",
@@ -28,7 +38,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-12-09",
-    "version": "1.0.0.118",
+    "version": "1.0.0.116",
     "items": [
       {
         "tag": "优化",
@@ -50,7 +60,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-12-08",
-    "version": "1.0.0.116",
+    "version": "1.0.0.114",
     "items": [
       {
         "tag": "更改",
@@ -72,7 +82,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-12-07",
-    "version": "1.0.0.114",
+    "version": "1.0.0.112",
     "items": [
       {
         "tag": "新增",
@@ -82,7 +92,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-27",
-    "version": "1.0.0.112",
+    "version": "1.0.0.110",
     "items": [
       {
         "tag": "新增",
@@ -164,7 +174,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-26",
-    "version": "1.0.0.110",
+    "version": "1.0.0.108",
     "items": [
       {
         "tag": "新增",
@@ -202,7 +212,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-25",
-    "version": "1.0.0.108",
+    "version": "1.0.0.106",
     "items": [
       {
         "tag": "新增",
@@ -236,7 +246,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-24",
-    "version": "1.0.0.106",
+    "version": "1.0.0.104",
     "items": [
       {
         "tag": "优化",
@@ -278,7 +288,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-23",
-    "version": "1.0.0.104",
+    "version": "1.0.0.102",
     "items": [
       {
         "tag": "新增",
@@ -312,7 +322,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-22",
-    "version": "1.0.0.102",
+    "version": "1.0.0.100",
     "items": [
       {
         "tag": "新增",
@@ -338,7 +348,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-21",
-    "version": "1.0.0.100",
+    "version": "1.0.0.98",
     "items": [
       {
         "tag": "新增",
@@ -388,7 +398,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-20",
-    "version": "1.0.0.98",
+    "version": "1.0.0.96",
     "items": [
       {
         "tag": "新增",
@@ -418,7 +428,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-18",
-    "version": "1.0.0.96",
+    "version": "1.0.0.94",
     "items": [
       {
         "tag": "新增",
@@ -452,7 +462,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-17",
-    "version": "1.0.0.94",
+    "version": "1.0.0.92",
     "items": [
       {
         "tag": "新增",
@@ -462,7 +472,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-16",
-    "version": "1.0.0.92",
+    "version": "1.0.0.90",
     "items": [
       {
         "tag": "优化",
@@ -480,7 +490,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-15",
-    "version": "1.0.0.90",
+    "version": "1.0.0.88",
     "items": [
       {
         "tag": "新增",
@@ -546,7 +556,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-14",
-    "version": "1.0.0.88",
+    "version": "1.0.0.86",
     "items": [
       {
         "tag": "发布",

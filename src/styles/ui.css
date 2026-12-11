@@ -535,3 +535,109 @@ table {
     font-size: 15px; /* ≥16px 可防 iOS 聚焦自动放大；15px + zoom 兼顾布局 */
   }
 }
+
+/* ---------- 全站控件尺寸统一 ----------
+ * 三档：主按钮 40px / 常规 36px / 小按钮 32px；图标按钮 36×36；输入/下拉 40px。
+ * 各板块自带的 .btn/.mini/.nav 等保留类名，只由这里统一尺寸（!important 覆盖 scoped 样式）。
+ * 只管尺寸，不动各组件的颜色/反馈/布局。
+ */
+.gbtn,
+.btn,
+.save-btn,
+.gbtn.primary,
+.btn.primary,
+.gbtn.destructive,
+.send-btn {
+  padding: 9px 16px !important;
+  min-height: 40px !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  border-radius: 12px !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+}
+.gmini,
+.mini,
+.gmini-size,
+.seg-btn,
+.gbtn.icon,
+.gbtn.ghost {
+  padding: 7px 13px !important;
+  min-height: 36px !important;
+  font-size: 12.5px !important;
+  line-height: 1.4 !important;
+  border-radius: 10px !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+}
+/* 小按钮：仅显式标记 .gmini.sm / .mini.sm 用 32px 档 */
+.gmini.sm,
+.mini.sm,
+.btn.sm {
+  padding: 6px 10px !important;
+  min-height: 32px !important;
+  font-size: 12px !important;
+}
+/* 图标/导航方块：统一 36×36 */
+.nav,
+.gbtn.icon,
+.more-btn {
+  width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 10px !important;
+}
+/* 输入框 / 下拉 / 文本域：统一 40px 高、10px 圆角 */
+.ginput,
+.gselect,
+.gtextarea,
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'],
+input[type='number'],
+input[type='text'] {
+  min-height: 40px !important;
+  border-radius: 10px !important;
+  font-size: 14px !important;
+  box-sizing: border-box !important;
+}
+.gtextarea {
+  min-height: 96px !important;
+}
+/* 手机端触控目标：主档抬到 44px，其余保持（iOS HIG） */
+@media (max-width: 700px) {
+  .gbtn,
+  .btn,
+  .save-btn,
+  .send-btn {
+    padding: 11px 16px !important;
+    min-height: 44px !important;
+    font-size: 14px !important;
+  }
+  .gmini,
+  .mini,
+  .seg-btn {
+    padding: 10px 14px !important;
+    min-height: 38px !important;
+    font-size: 13px !important;
+  }
+  .nav,
+  .gbtn.icon,
+  .more-btn {
+    width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+  }
+  .ginput,
+  .gselect,
+  input[type='date'],
+  input[type='time'],
+  input[type='datetime-local'] {
+    min-height: 44px !important;
+    font-size: 16px !important;
+  }
+}
