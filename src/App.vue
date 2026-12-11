@@ -22,6 +22,8 @@ onBeforeUnmount(() => uninstallRipple?.())
 </script>
 
 <template>
+  <!-- 个性化背景层：独立层做虚化与暗化，内容不受影响 -->
+  <div class="ark-bg" aria-hidden="true"><div class="ark-bg-img"></div></div>
   <AppShell v-if="isShell">
     <RouterView />
     <UpdateNotice />

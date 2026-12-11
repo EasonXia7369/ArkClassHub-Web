@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { get, post, put, del } from '@/api'
 import { useAi } from '@/composables/useAi'
-import { usePersonalization, type IconStyle, type ThemeColor, type HeroStyle, type Density } from '@/composables/usePersonalization'
+import { usePersonalization, imageToDataUrl, type IconStyle, type ThemeColor, type HeroStyle, type Density } from '@/composables/usePersonalization'
 import { saveFile } from '@/utils/platform'
 import { parentLinkOf } from '@/utils/publicOrigin'
 import { useEscClose } from '@/composables/useEscClose'
@@ -23,6 +23,22 @@ const auth = useAuthStore()
 const store = useClassStore()
 const { invalidate: invalidateAi } = useAi()
 const { state: personal } = usePersonalization()
+const bgFile = ref<HTMLInputElement | null>(null)
+async function onBgPick(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  try {
+    personal.bgImage = await imageToDataUrl(file)
+    toast('背景图片已应用')
+  } catch (err: any) {
+    toast(err?.message ?? '图片处理失败')
+  }
+  if (bgFile.value) bgFile.value.value = ''
+}
+function clearBg() {
+  personal.bgImage = ''
+  toast('已恢复默认背景')
+}
 
 const isAdmin = computed(() => auth.user?.role === 'admin')
 const isStudent = computed(() => auth.user?.role === 'student')
@@ -905,6 +921,23 @@ useEscClose(showCreate, () => (showCreate.value = false))
         </label>
       </div>
 
+      <div class="bg-setting">
+        <span class="bg-label">背景图片（上传后本机保存，自动压缩）</span>
+        <div class="row" style="align-items: center">
+          <input ref="bgFile" type="file" accept="image/*" class="ginput" style="flex: 1" @change="onBgPick" />
+          <button v-if="personal.bgImage" class="gmini danger" @click="clearBg">恢复默认</button>
+        </div>
+        <div v-if="personal.bgImage" class="bg-preview" :style="{ backgroundImage: `url(${personal.bgImage})` }"></div>
+        <label class="bg-slider">
+          <span>虚化程度 {{ personal.bgBlur }}px</span>
+          <input v-model.number="personal.bgBlur" type="range" min="0" max="20" step="1" />
+        </label>
+        <label class="bg-slider">
+          <span>暗化蒙版 {{ personal.bgDim }}%</span>
+          <input v-model.number="personal.bgDim" type="range" min="0" max="80" step="5" />
+        </label>
+      </div>
+
       <h3 class="sec-title" style="margin-top: 20px">每日寄语来源</h3>
       <p class="foot-note" style="margin: 0 0 8px">大板寄语卡的句子来源。内置句子可自行添加（留空则使用默认 28 条）；一言接口来自 hitokoto.cn。</p>
       <div class="gseg">
@@ -1323,6 +1356,39 @@ useEscClose(showCreate, () => (showCreate.value = false))
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.bg-setting {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bg-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.bg-preview {
+  height: 90px;
+  border-radius: 10px;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--line);
+}
+.bg-slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.bg-slider span {
+  flex: none;
+  width: 110px;
+}
+.bg-slider input[type='range'] {
+  flex: 1;
+  accent-color: var(--primary);
 }
 .personal-grid {
   display: grid;

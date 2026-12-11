@@ -229,6 +229,40 @@ body {
   background: transparent;
 }
 
+/* 个性化：自定义背景层（独立层，虚化/暗化只作用于背景，不影响内容） */
+.ark-bg {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--wallpaper-base);
+}
+:root[data-bg='image'] .ark-bg {
+  display: block;
+}
+/* 默认光斑背景：设了自定义图片就隐藏，避免两层背景打架 */
+:root[data-bg='image'] body {
+  background-image: none;
+}
+.ark-bg-img {
+  position: absolute;
+  inset: -40px; /* 留出模糊溢出空间，避免边缘发虚露底 */
+  background-image: var(--bg-image, none);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  filter: blur(var(--bg-blur, 6px));
+  transform: scale(1.04);
+}
+/* 暗化蒙版：保证文字可读 */
+.ark-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, var(--bg-dim, 0.25));
+}
+
 /* 个性化：柔和图标风格（html[data-icons=soft]） */
 :root[data-icons='soft'] {
   --ico-board: var(--ico-soft-board);

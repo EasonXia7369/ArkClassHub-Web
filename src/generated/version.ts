@@ -1,6 +1,6 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.120"
-export const BUILD_AT = "2026-12-10T04:05:05.720Z"
+export const BUILD_AT = "2026-12-10T10:28:07.774Z"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
@@ -8,6 +8,14 @@ export const CHANGELOG: ChangeEntry[] = [
     "date": "2026-12-10",
     "version": "1.0.0.120",
     "items": [
+      {
+        "tag": "新增",
+        "text": "管理页「个性化」设置（本机浏览器存储）：图标风格（鲜明/柔和）、主题色（墨黑/蓝/绿/珊瑚）、时钟卡样式（深墨/蓝紫/素色）、界面密度（标准/紧凑），修改后全站即时生效。"
+      },
+      {
+        "tag": "优化",
+        "text": "板块图标改用专用鲜明色（--ico-*），不再直接用 Airtable 深色签名色，细线条图标更清晰；签名深色仍保留用于大面积卡片。"
+      },
       {
         "tag": "优化",
         "text": "界面设计按 Airtable 设计语言重做全局令牌：近黑墨色主色与按钮、签名色按板块分配（出勤绿/作业橙/考试蓝/消息珊瑚/管理深绿）、分级圆角（6/10/12px）、深墨时钟卡；保留 MiSans、玻璃材质与深浅色主题。"

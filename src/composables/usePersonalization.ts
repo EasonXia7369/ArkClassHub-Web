@@ -16,6 +16,12 @@ export interface Personalization {
   themeColor: ThemeColor
   heroStyle: HeroStyle
   density: Density
+  /** 自定义背景图（压缩后的 dataURL），空串 = 使用默认渐变光斑 */
+  bgImage: string
+  /** 背景虚化程度 0–20px */
+  bgBlur: number
+  /** 暗化蒙版 0–80% */
+  bgDim: number
 }
 
 const DEFAULTS: Personalization = {
@@ -23,6 +29,9 @@ const DEFAULTS: Personalization = {
   themeColor: 'ink',
   heroStyle: 'ink',
   density: 'comfortable',
+  bgImage: '',
+  bgBlur: 6,
+  bgDim: 25,
 }
 
 function read(): Personalization {
@@ -35,10 +44,41 @@ function read(): Personalization {
       themeColor: ['ink', 'blue', 'green', 'coral'].includes(p.themeColor) ? p.themeColor : DEFAULTS.themeColor,
       heroStyle: ['ink', 'blue', 'plain'].includes(p.heroStyle) ? p.heroStyle : DEFAULTS.heroStyle,
       density: ['comfortable', 'compact'].includes(p.density) ? p.density : DEFAULTS.density,
+      bgImage: typeof p.bgImage === 'string' ? p.bgImage : DEFAULTS.bgImage,
+      bgBlur: Number.isFinite(p.bgBlur) ? Math.min(20, Math.max(0, p.bgBlur)) : DEFAULTS.bgBlur,
+      bgDim: Number.isFinite(p.bgDim) ? Math.min(80, Math.max(0, p.bgDim)) : DEFAULTS.bgDim,
     }
   } catch {
     return { ...DEFAULTS }
   }
+}
+
+/**
+ * 把图片文件压缩为适中的 JPEG dataURL：最长边 ≤1920px、质量 0.82，
+ * 避免大图 dataURL 超过 localStorage 配额（通常 5MB）。
+ */
+export function imageToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('读取图片失败'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('图片解析失败'))
+      img.onload = () => {
+        const max = 1920
+        const scale = Math.min(1, max / Math.max(img.width, img.height))
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return reject(new Error('无法处理图片'))
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+        resolve(canvas.toDataURL('image/jpeg', 0.82))
+      }
+      img.src = String(reader.result)
+    }
+    reader.readAsDataURL(file)
+  })
 }
 
 /** 主题色对应的主色（浅色/深色由 CSS 变量自行适配，这里给浅色基准） */
@@ -71,6 +111,11 @@ function apply() {
   // 图标风格交给 CSS：浅/深主题各自有鲜明与柔和两套值
   root.dataset.icons = state.iconStyle
   root.dataset.density = state.density
+  // 自定义背景：有图则隐藏默认光斑，由独立背景层显示
+  root.style.setProperty('--bg-image', state.bgImage ? `url("${state.bgImage}")` : 'none')
+  root.style.setProperty('--bg-blur', `${state.bgBlur}px`)
+  root.style.setProperty('--bg-dim', String(state.bgDim / 100))
+  root.dataset.bg = state.bgImage ? 'image' : 'default'
 }
 
 export function usePersonalization() {
