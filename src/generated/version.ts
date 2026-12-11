@@ -1,6 +1,6 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.120"
-export const BUILD_AT = "2026-12-11T10:14:46.155Z"
+export const BUILD_AT = "2026-12-11T23:08:50.525Z"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
@@ -8,6 +8,10 @@ export const CHANGELOG: ChangeEntry[] = [
     "date": "2026-12-11",
     "version": "1.0.0.120",
     "items": [
+      {
+        "tag": "优化",
+        "text": "全站控件尺寸统一：主按钮 40px、常规 36px、小按钮 32px、图标/导航按钮 36×36、输入框/下拉 40px；各板块自带的 .btn/.mini/.nav 等通过全局规则统一，手机端触控目标抬到 44px。"
+      },
       {
         "tag": "新增",
         "text": "个性化背景：管理页可上传本地图片作全站背景（自动压缩至最长边 1920px / JPEG 0.82 后存本机，避免超出 localStorage 配额），可调虚化程度（0–20px 滑块）与暗化蒙版（0–80%）；有图片时自动隐藏默认渐变光斑，独立背景层虚化不影响内容可读性。"

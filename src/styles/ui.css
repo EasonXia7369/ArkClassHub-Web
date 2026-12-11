@@ -586,7 +586,8 @@ table {
   height: 36px !important;
   min-height: 36px !important;
   padding: 0 !important;
-  display: inline-flex !important;
+  /* 不强制 display：组件里手机端「顶栏按钮收进菜单」依赖 display:none，
+     强制 inline-flex 会让那些本该隐藏的按钮重新显示 */
   align-items: center !important;
   justify-content: center !important;
   border-radius: 10px !important;
