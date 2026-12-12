@@ -12,6 +12,7 @@ import { useClassStore } from '@/stores/class'
 import StudentsManager from '@/components/StudentsManager.vue'
 import TimetableBoard from '@/components/TimetableBoard.vue'
 import DutyBoard from '@/components/DutyBoard.vue'
+import BirthdayBoard from '@/components/BirthdayBoard.vue'
 import AuditPanel from '@/components/AuditPanel.vue'
 import SchoolAdminBoard from '@/components/SchoolAdminBoard.vue'
 import GradeSummaryBoard from '@/components/GradeSummaryBoard.vue'
@@ -122,6 +123,7 @@ type Tab =
   | 'students'
   | 'timetable'
   | 'duty'
+  | 'birthday'
   | 'settings'
   | 'audit'
   | 'accounts'
@@ -148,6 +150,7 @@ const tabs = computed<Array<{ key: Tab; label: string; icon: string }>>(() => {
       { key: 'students', label: '名单', icon: 'users' },
       { key: 'timetable', label: '课程表', icon: 'calendar' },
       { key: 'duty', label: '值日表', icon: 'calendar' },
+      { key: 'birthday', label: '生日提醒', icon: 'calendar' },
       { key: 'settings', label: '班级设置', icon: 'settings' },
     )
   }
@@ -833,6 +836,7 @@ useEscClose(showCreate, () => (showCreate.value = false))
   <StudentsManager v-else-if="tab === 'students'" />
   <TimetableBoard v-else-if="tab === 'timetable'" :class-id="store.current.id" />
   <DutyBoard v-else-if="tab === 'duty'" :class-id="store.current.id" />
+  <BirthdayBoard v-else-if="tab === 'birthday'" />
 
   <div v-else-if="tab === 'settings'" class="glass pad">
       <h3 class="sec-title">班级信息</h3>

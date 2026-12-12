@@ -320,129 +320,6 @@ async function confirmNos() {
   }
 }
 
-/* ---------- 生日导入：Excel 自动识别姓名/生日列 ---------- */
-const showBirthdayImport = ref(false)
-const birthdayText = ref('')
-const birthdayParsed = ref<Array<{ name: string; birthday: string }>>([])
-const birthdayNote = ref('')
-const birthdayFile = ref<HTMLInputElement | null>(null)
-const birthdayBusy = ref(false)
-
-/** 单行 → {name, birthday}：支持 "姓名\t生日" / "姓名,生日" / "姓名 生日" */
-function lineToBirthday(line: string): { name: string; birthday: string } | null {
-  const t = line.trim()
-  if (!t) return null
-  const parts = t.split(/[\t,，\s]+/).map((x) => x.trim()).filter(Boolean)
-  if (parts.length < 2) return null
-  const name = parts[0]
-  const raw = parts.slice(1).join(' ')
-  if (!/^[\u4e00-\u9fa5a-zA-Z·]{2,6}$/.test(name)) return null
-  // 生日解析：YYYY-MM-DD / YYYY/MM/DD / MM-DD / M月D日 / Excel 序列号
-  let mmdd = ''
-  let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(raw)
-  if (m) mmdd = `${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`
-  if (!mmdd) {
-    m = /^(\d{1,2})[-/.](\d{1,2})$/.exec(raw)
-    if (m) mmdd = `${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`
-  }
-  if (!mmdd) {
-    m = /^(\d{1,2})月(\d{1,2})日?$/.exec(raw)
-    if (m) mmdd = `${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`
-  }
-  if (!mmdd && /^\d{4,5}$/.test(raw)) {
-    // Excel 日期序列号：1899-12-30 基准
-    const d = new Date(Date.UTC(1899, 11, 30) + Number(raw) * 86400000)
-    mmdd = `${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`
-  }
-  if (!/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(mmdd)) return null
-  return { name, birthday: mmdd }
-}
-
-async function onBirthdayFile(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  if (!file) return
-  birthdayNote.value = ''
-  try {
-    let text = ''
-    if (/\.csv$|\.txt$/i.test(file.name)) {
-      text = (await file.text()).replace(/^\uFEFF/, '')
-    } else {
-      const ExcelJS = await import('exceljs')
-      const wb = new ExcelJS.Workbook()
-      await wb.xlsx.load(await file.arrayBuffer())
-      const ws = wb.worksheets[0]
-      let nameCol = 0
-      let bdayCol = 0
-      ws.eachRow({ includeEmpty: false }, (row, rn) => {
-        if (rn > 3) return
-        row.eachCell({ includeEmpty: false }, (cell, col) => {
-          const v = String(cell.value ?? '').trim()
-          if (v.includes('姓名')) nameCol = col
-          if (/生日|出生/.test(v)) bdayCol = col
-        })
-      })
-      if (!nameCol || !bdayCol) {
-        birthdayNote.value = '表格里没找到「姓名」和「生日」表头列'
-        ;(e.target as HTMLInputElement).value = ''
-        return
-      }
-      const lines: string[] = []
-      ws.eachRow({ includeEmpty: false }, (row, rn) => {
-        if (rn <= 3) return
-        const n = String(row.getCell(nameCol).value ?? '').trim()
-        // Excel 日期单元格 → Date 对象
-        const cv = row.getCell(bdayCol).value as any
-        let b = ''
-        if (cv instanceof Date) b = `${String(cv.getMonth() + 1).padStart(2, '0')}-${String(cv.getDate()).padStart(2, '0')}`
-        else b = String(cv ?? '').trim()
-        if (n && n !== '姓名' && b) lines.push(`${n}\t${b}`)
-      })
-      text = lines.join('\n')
-    }
-    birthdayText.value = text
-    parseBirthdays()
-  } catch (err: any) {
-    birthdayNote.value = '文件解析失败：' + (err.message ?? '未知错误')
-  } finally {
-    ;(e.target as HTMLInputElement).value = ''
-  }
-}
-
-function parseBirthdays() {
-  const seen = new Set<string>()
-  const list: Array<{ name: string; birthday: string }> = []
-  let dropped = 0
-  for (const line of birthdayText.value.split(/\r?\n/)) {
-    const item = lineToBirthday(line)
-    if (!item || seen.has(item.name)) {
-      if (line.trim()) dropped++
-      continue
-    }
-    seen.add(item.name)
-    list.push(item)
-  }
-  birthdayParsed.value = list
-  birthdayNote.value = `${list.length} 条可导入${dropped ? ` · 忽略 ${dropped} 行（格式错误/重复）` : ''}`
-}
-
-async function confirmBirthdays() {
-  if (!birthdayParsed.value.length) return
-  birthdayBusy.value = true
-  try {
-    const res = await post<{ updated: number; missing: string[]; invalid: string[] }>(
-      `/api/classes/${store.current!.id}/students/birthdays`,
-      { birthdays: birthdayParsed.value },
-    )
-    showBirthdayImport.value = false
-    toast(`生日导入完成：更新 ${res.updated} 人${res.missing.length ? ` · 未匹配 ${res.missing.length} 人` : ''}`)
-    await refresh()
-  } catch (e: any) {
-    toast(e.message ?? '导入失败')
-  } finally {
-    birthdayBusy.value = false
-  }
-}
-
 /* ---------- 批量导入 ---------- */
 const showImport = ref(false)
 const importMode = ref<'paste' | 'file'>('paste')
@@ -586,7 +463,6 @@ async function confirmImport() {
 useEscClose(showIdTail, () => (showIdTail.value = false))
 useEscClose(showNos, () => (showNos.value = false))
 useEscClose(showImport, () => (showImport.value = false))
-useEscClose(showBirthdayImport, () => (showBirthdayImport.value = false))
 useEscClose(showBindQr, () => (showBindQr.value = null))
 </script>
 
@@ -609,9 +485,6 @@ useEscClose(showBindQr, () => (showBindQr.value = null))
       </button>
       <button class="gbtn" @click="showImport = true; parsedNames = []; pasteText = ''; importResult = null">
         <Icon name="upload" :size="15" /> 批量导入
-      </button>
-      <button class="gbtn" @click="showBirthdayImport = true; birthdayText = ''; birthdayParsed = []; birthdayNote = ''">
-        <Icon name="calendar" :size="15" /> 导入生日
       </button>
       <button class="gbtn primary" @click="add">添加</button>
     </div>
@@ -748,40 +621,6 @@ useEscClose(showBindQr, () => (showBindQr.value = null))
           >
             <Icon name="download" :size="15" />
             导入 {{ parsedNames.length || '' }} 人
-          </button>
-        </div>
-      </div>
-    </div>
-  </Teleport>
-
-  <!-- 生日导入弹窗 -->
-  <Teleport to="body">
-    <div v-if="showBirthdayImport" class="gbackdrop" @click.self="showBirthdayImport = false">
-      <div class="gpop" style="width: min(560px, 94vw)">
-        <h3 class="sec-title">导入学生生日</h3>
-        <p class="foot-note" style="margin: 8px 0 6px">
-          支持 Excel（自动识别「姓名」「生日」表头，兼容 2000-01-01 / 1月1日 / 01-01）。
-          只保存月日，不保存年份；家长视图当天有寿星时显示祝福卡。
-        </p>
-        <input ref="birthdayFile" type="file" accept=".xlsx,.csv,.txt" class="ginput" style="width: 100%" @change="onBirthdayFile" />
-        <textarea
-          v-model="birthdayText"
-          class="gtextarea"
-          style="width: 100%; min-height: 140px; margin-top: 8px"
-          placeholder="每行一位：姓名 生日&#10;例如：&#10;张三 2000-01-15&#10;李四 3月8日"
-          @input="parseBirthdays"
-        ></textarea>
-        <p v-if="birthdayNote" class="foot-note" style="margin: 6px 0 0">{{ birthdayNote }}</p>
-        <div v-if="birthdayParsed.length" class="preview">
-          <span class="foot-note">将更新 <b>{{ birthdayParsed.length }}</b> 人：</span>
-          <div class="name-chips">
-            <span v-for="r in birthdayParsed" :key="r.name" class="name-chip">{{ r.name }} → {{ r.birthday }}</span>
-          </div>
-        </div>
-        <div class="import-acts">
-          <button class="gbtn" @click="showBirthdayImport = false">取消</button>
-          <button class="gbtn primary" :disabled="birthdayBusy || !birthdayParsed.length" @click="confirmBirthdays">
-            导入 {{ birthdayParsed.length || '' }} 人生日
           </button>
         </div>
       </div>
