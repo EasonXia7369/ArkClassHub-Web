@@ -1,6 +1,6 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.120"
-export const BUILD_AT = "2026-12-12T00:43:29.083Z"
+export const BUILD_AT = "2026-12-12T01:34:55.550Z"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [

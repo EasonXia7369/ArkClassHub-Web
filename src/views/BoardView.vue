@@ -937,13 +937,14 @@ onMounted(() => {
   gap: 16px;
 }
 .clock-card {
-  padding: 26px 28px 22px;
+  padding: 26px 28px 24px;
   color: var(--on-hero);
 }
 .clock {
   font-size: clamp(56px, 7vw, 84px);
   font-weight: 600;
-  line-height: 1;
+  /* line-height:1 会让大字号数字的升部/降部超出内容盒（scrollHeight > clientHeight） */
+  line-height: 1.25;
   letter-spacing: -0.02em;
   color: var(--on-hero);
 }

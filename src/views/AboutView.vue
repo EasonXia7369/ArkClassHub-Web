@@ -155,7 +155,8 @@ onMounted(async () => {
   padding: 12px 0 4px;
 }
 .card {
-  width: min(560px, 94vw);
+  /* 用 100% 相对父容器（.content 已有左右 padding），94vw 会超出可用宽度导致窄屏横向溢出 */
+  width: min(560px, 100%);
   padding: 26px 28px 22px;
 }
 .brand .logo-row {

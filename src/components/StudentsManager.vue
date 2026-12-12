@@ -726,8 +726,10 @@ useEscClose(showBindQr, () => (showBindQr.value = null))
 .stu-name {
   font-size: 13.5px;
   font-weight: 600;
-  flex: 1;
-  min-width: 0;
+  /* 窄屏下不被压成 2px：保留最小可读宽度，放不下时整行换行 */
+  flex: 1 1 60px;
+  min-width: 60px;
+  overflow-wrap: anywhere;
 }
 .stu-initial {
   color: var(--faint);
