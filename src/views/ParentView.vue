@@ -133,6 +133,9 @@ async function load() {
     const q = ptkQ()
     data.value = await get<any>(`/api/parent/${key.value}${q ? '?' + q : ''}`)
     consent.value = data.value?.consent ?? null
+    // 当天生日祝福（有寿星才请求 AI，按日期+名单缓存）
+    if (data.value?.birthdays?.length) loadBirthdayWish()
+    else birthdayWish.value = ''
     const bs = data.value?.bound_student
     if (bs) {
       const noSaved = localStorage.getItem(LS_PTK + key.value + '-no')
@@ -157,6 +160,23 @@ async function load() {
     error.value = e.message
   } finally {
     loading.value = false
+  }
+}
+
+/* ---------- 当天生日祝福（AI 生成，按日期+名单缓存） ---------- */
+const birthdayWish = ref('')
+const birthdayWishLoading = ref(false)
+async function loadBirthdayWish() {
+  const names: string[] = data.value?.birthdays ?? []
+  if (!names.length) return
+  birthdayWishLoading.value = true
+  try {
+    const res = await post<{ text?: string; error?: string }>('/api/birthday/wish', { key: key.value, names })
+    birthdayWish.value = res.text ?? ''
+  } catch {
+    birthdayWish.value = ''
+  } finally {
+    birthdayWishLoading.value = false
   }
 }
 
@@ -481,6 +501,20 @@ const weeklyTotals = computed(() => {
     <div v-else-if="error" class="state err">{{ error }}</div>
 
     <template v-if="data">
+      <!-- 当天生日卡：有寿星才显示，AI 祝福语在下方 -->
+      <section v-if="data.birthdays?.length" class="card birthday-card">
+        <div class="birthday-head">
+          <Icon name="calendar" :size="18" />
+          <h2>今日生日</h2>
+          <span class="birthday-names">
+            <b v-for="n in data.birthdays" :key="n">{{ n }}</b>{{ data.birthdays.length > 1 ? ' 等' : '' }}
+          </span>
+        </div>
+        <p v-if="birthdayWishLoading" class="birthday-wish muted">祝福语生成中…</p>
+        <p v-else-if="birthdayWish" class="birthday-wish">{{ birthdayWish }}</p>
+        <p v-else class="birthday-wish muted">祝今天的寿星生日快乐，学习进步！</p>
+      </section>
+
       <!-- 给老师留言（绑定孩子后可用） -->
       <section class="card msg-card">
         <h2>给老师留言</h2>
@@ -889,6 +923,36 @@ h2 {
   font-size: 13px;
   margin: 4px 0 0;
 }
+/* ---------- 当天生日卡 ---------- */
+.birthday-card {
+  border-color: var(--tile-hw);
+  background: linear-gradient(135deg, var(--tile-hw-bg), transparent 70%);
+}
+.birthday-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tile-hw);
+}
+.birthday-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.birthday-names {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text);
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.birthday-wish {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--text);
+}
+.birthday-wish.muted { color: var(--muted); }
 /* ---------- 给老师留言 ---------- */
 .msg-card h2 {
   margin-bottom: 8px;
