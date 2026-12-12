@@ -37,6 +37,23 @@ const named = computed(() => students.value.filter((s) => s.active))
 const hasBirthday = computed(() => named.value.filter((s) => s.birthday))
 const noBirthday = computed(() => named.value.filter((s) => !s.birthday))
 
+/** 本月临近生日：当月内、今天之后（含今天，今天已在上区块显示则此处排除），按日期升序 */
+const upcoming = computed(() => {
+  const now = dayjs()
+  const curMonth = now.format('MM')
+  const today = now.date()
+  return named.value
+    .filter((s) => s.birthday)
+    .map((s) => {
+      const mm = String(s.birthday).slice(0, 2)
+      const dd = Number(String(s.birthday).slice(3, 5))
+      return { name: s.name, birthday: s.birthday, mm, dd }
+    })
+    .filter((x) => x.mm === curMonth && x.dd > today)
+    .sort((a, b) => a.dd - b.dd)
+    .map((x) => ({ ...x, days: x.dd - today }))
+})
+
 /* ---------- 单行修改生日 ---------- */
 const editingId = ref<number | null>(null)
 const editValue = ref('')
@@ -201,6 +218,18 @@ async function confirmImport() {
       <p class="foot-note">这些数据已同步显示在大板右上角。</p>
     </section>
 
+    <!-- 本月临近生日 -->
+    <section v-if="upcoming.length" class="card pad upcoming-card">
+      <h3 class="sec-title"><Icon name="calendar" :size="15" /> 本月临近生日</h3>
+      <div class="upcoming-list">
+        <div v-for="s in upcoming" :key="s.name" class="upcoming-row">
+          <span class="up-name">{{ s.name }}</span>
+          <span class="up-date num">{{ s.birthday }}</span>
+          <span class="up-days">还有 {{ s.days }} 天</span>
+        </div>
+      </div>
+    </section>
+
     <!-- 导入 -->
     <section class="card pad">
       <div class="row-between">
@@ -281,6 +310,12 @@ async function confirmImport() {
 .today-card .sec-title { color: var(--tile-hw); }
 .stars { display: flex; flex-wrap: wrap; gap: 8px; }
 .star-chip { padding: 4px 12px; border-radius: 999px; background: var(--tile-hw-bg); color: var(--text); font-weight: 700; }
+.upcoming-list { display: flex; flex-direction: column; }
+.upcoming-row { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
+.upcoming-row:last-child { border-bottom: none; }
+.up-name { font-weight: 700; min-width: 72px; }
+.up-date { color: var(--faint); font-size: 12px; }
+.up-days { margin-left: auto; color: var(--tile-hw); font-weight: 700; font-size: 12.5px; }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .btable { width: 100%; border-collapse: collapse; font-size: 13px; }
 .btable th { text-align: left; padding: 8px 6px; color: var(--muted); border-bottom: 1px solid var(--line); }
