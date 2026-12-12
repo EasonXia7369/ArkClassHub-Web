@@ -1,13 +1,27 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.120"
-export const BUILD_AT = "2026-12-12T01:34:55.550Z"
+export const BUILD_AT = "2026-12-12T03:27:15.311Z"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    "date": "2026-12-11",
+    "date": "2026-12-12",
     "version": "1.0.0.120",
     "items": [
+      {
+        "tag": "新增",
+        "text": "生日提醒模块：班级管理可导入学生生日（Excel 自动识别「姓名/生日」表头，兼容多种日期格式，只存 MM-DD 不存年份）；大板右上角独立生日角标——当天无寿星则隐藏，单人/多人同天均共同显示，下方 AI 生成一条祝福语并按日期+名单缓存。（家长视图不显示生日）"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-11",
+    "version": "1.0.0.118",
+    "items": [
+      {
+        "tag": "修复",
+        "text": "窄屏溢出：关于页卡片宽度改为相对父容器（原 94vw 在 320px 屏超出 13px）；名单页姓名列不再被挤成 2px（保留最小宽度并允许换行）；大板时钟行盒高度调整避免数字升降部溢出。"
+      },
       {
         "tag": "优化",
         "text": "全站控件尺寸统一：主按钮 40px、常规 36px、小按钮 32px、图标/导航按钮 36×36、输入框/下拉 40px；各板块自带的 .btn/.mini/.nav 等通过全局规则统一，手机端触控目标抬到 44px。"
@@ -20,7 +34,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-12-10",
-    "version": "1.0.0.118",
+    "version": "1.0.0.116",
     "items": [
       {
         "tag": "新增",
@@ -42,7 +56,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-12-09",
-    "version": "1.0.0.116",
+    "version": "1.0.0.114",
     "items": [
       {
         "tag": "优化",
@@ -64,7 +78,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-12-08",
-    "version": "1.0.0.114",
+    "version": "1.0.0.112",
     "items": [
       {
         "tag": "更改",
@@ -86,7 +100,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-12-07",
-    "version": "1.0.0.112",
+    "version": "1.0.0.110",
     "items": [
       {
         "tag": "新增",
@@ -96,7 +110,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-27",
-    "version": "1.0.0.110",
+    "version": "1.0.0.108",
     "items": [
       {
         "tag": "新增",
@@ -178,7 +192,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-26",
-    "version": "1.0.0.108",
+    "version": "1.0.0.106",
     "items": [
       {
         "tag": "新增",
@@ -216,7 +230,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-25",
-    "version": "1.0.0.106",
+    "version": "1.0.0.104",
     "items": [
       {
         "tag": "新增",
@@ -250,7 +264,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-24",
-    "version": "1.0.0.104",
+    "version": "1.0.0.102",
     "items": [
       {
         "tag": "优化",
@@ -292,7 +306,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-23",
-    "version": "1.0.0.102",
+    "version": "1.0.0.100",
     "items": [
       {
         "tag": "新增",
@@ -326,7 +340,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-22",
-    "version": "1.0.0.100",
+    "version": "1.0.0.98",
     "items": [
       {
         "tag": "新增",
@@ -352,7 +366,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-21",
-    "version": "1.0.0.98",
+    "version": "1.0.0.96",
     "items": [
       {
         "tag": "新增",
@@ -402,7 +416,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-20",
-    "version": "1.0.0.96",
+    "version": "1.0.0.94",
     "items": [
       {
         "tag": "新增",
@@ -432,7 +446,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-18",
-    "version": "1.0.0.94",
+    "version": "1.0.0.92",
     "items": [
       {
         "tag": "新增",
@@ -466,7 +480,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-17",
-    "version": "1.0.0.92",
+    "version": "1.0.0.90",
     "items": [
       {
         "tag": "新增",
@@ -476,7 +490,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-16",
-    "version": "1.0.0.90",
+    "version": "1.0.0.88",
     "items": [
       {
         "tag": "优化",
@@ -494,7 +508,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-15",
-    "version": "1.0.0.88",
+    "version": "1.0.0.86",
     "items": [
       {
         "tag": "新增",
@@ -560,7 +574,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-14",
-    "version": "1.0.0.86",
+    "version": "1.0.0.84",
     "items": [
       {
         "tag": "发布",

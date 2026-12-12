@@ -224,6 +224,9 @@ type BoardTask = { day: string; subject: string; content: string; due_at: string
 type BoardRecord = { day: string; subject: string; item_no: number; title: string; missing: number[] }
 const tasks = ref<BoardTask[]>([])
 const hwRecords = ref<BoardRecord[]>([])
+/** 当天生日（大板右上角独立卡：无寿星不显示，多人共同显示） */
+const birthdays = ref<string[]>([])
+const birthdayWish = ref('')
 const attendance = ref<Array<{ student_id: number; slot: string; status: string; note: string }>>([])
 const duty = ref<Array<{ student_id: number; name: string; role: string }>>([])
 const periods = ref<Array<{ period: number; subject: string; teacher: string }>>([])
@@ -278,18 +281,36 @@ const hasExceptionNames = computed(
 async function load() {
   if (!store.current) return
   const cid = store.current.id
-  const [t, a, d, tt, hr] = await Promise.all([
+  const [t, a, d, tt, hr, bd] = await Promise.all([
     get<any>(`/api/classes/${cid}/hw-tasks?from=${boardFrom}&to=${today}`),
     get<any>(`/api/classes/${cid}/attendance?day=${today}`),
     get<any>(`/api/classes/${cid}/duty/today`),
     get<any>(`/api/classes/${cid}/timetable/today`),
     get<any>(`/api/classes/${cid}/hw-records?from=${boardFrom}&to=${today}`),
+    get<any>(`/api/classes/${cid}/birthdays/today`),
   ])
   tasks.value = t.tasks
   attendance.value = a.records
   duty.value = d.members
   periods.value = tt.periods
   hwRecords.value = (hr.records ?? []).filter((r: any) => !r.deleted)
+  birthdays.value = bd.names ?? []
+  if (birthdays.value.length) loadBirthdayWish()
+  else birthdayWish.value = ''
+}
+
+/** 生日祝福：有寿星才请求 AI，按日期+名单缓存 */
+async function loadBirthdayWish() {
+  if (!birthdays.value.length) return
+  try {
+    const res = await post<{ text?: string }>('/api/birthday/wish', {
+      classId: store.current!.id,
+      names: birthdays.value,
+    })
+    birthdayWish.value = res.text ?? ''
+  } catch {
+    birthdayWish.value = ''
+  }
 }
 
 watch(() => store.current?.id, load, { immediate: true })
@@ -619,7 +640,18 @@ onMounted(() => {
             <span class="part">{{ dayPart }} · {{ slotLabel }}时段</span>
           </div>
         </div>
-        <div class="glass quote-card">
+        <div class="glass quote-card" :class="{ 'has-birthday': birthdays.length }">
+          <!-- 右上角生日角标：有寿星才显示，多人共同显示 -->
+          <div v-if="birthdays.length" class="birthday-corner">
+            <div class="bd-head">
+              <Icon name="calendar" :size="15" />
+              <span>今日生日</span>
+            </div>
+            <div class="bd-names">
+              <b v-for="n in birthdays" :key="n">{{ n }}</b>
+            </div>
+            <p class="bd-wish">{{ birthdayWish || '祝今天的寿星生日快乐，学习进步！' }}</p>
+          </div>
           <Icon name="quote" :size="18" class="quote-icon" />
           <p class="quote-text">{{ quote.text }}</p>
           <p class="quote-author">{{ quote.author || '班级寄语' }}</p>
@@ -971,10 +1003,55 @@ onMounted(() => {
 
 /* 寄语 */
 .quote-card {
+  position: relative;
   padding: 20px 22px;
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+/* 右上角生日角标 */
+.quote-card.has-birthday {
+  /* 顶部让出角标空间，避免寄语正文被遮挡 */
+  padding-top: 96px;
+}
+.birthday-corner {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  max-width: 52%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--tile-hw-bg);
+  border: 1px solid var(--tile-hw);
+  z-index: 1;
+}
+.bd-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--tile-hw);
+  font-size: 12px;
+  font-weight: 700;
+}
+.bd-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+.bd-names b {
+  font-size: 13px;
+  color: var(--text);
+}
+.bd-wish {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .quote-icon {
   color: var(--faint);
