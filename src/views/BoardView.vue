@@ -227,6 +227,11 @@ const hwRecords = ref<BoardRecord[]>([])
 /** 当天生日（大板右上角独立卡：无寿星不显示，多人共同显示） */
 const birthdays = ref<string[]>([])
 const birthdayWish = ref('')
+/** 祝福语展开全文（点击卡片切换；跨天重置） */
+const wishExpanded = ref(false)
+/** 实时日期（随大板时钟跨零点更新，用于生日卡当天判定与自动恢复） */
+const liveToday = computed(() => now.value.format('YYYY-MM-DD'))
+let loadedBirthdayDay = ''
 const attendance = ref<Array<{ student_id: number; slot: string; status: string; note: string }>>([])
 const duty = ref<Array<{ student_id: number; name: string; role: string }>>([])
 const periods = ref<Array<{ period: number; subject: string; teacher: string }>>([])
@@ -287,13 +292,16 @@ async function load() {
     get<any>(`/api/classes/${cid}/duty/today`),
     get<any>(`/api/classes/${cid}/timetable/today`),
     get<any>(`/api/classes/${cid}/hw-records?from=${boardFrom}&to=${today}`),
-    get<any>(`/api/classes/${cid}/birthdays/today`),
+    get<any>(`/api/classes/${cid}/birthdays/today?day=${liveToday.value}`),
   ])
   tasks.value = t.tasks
   attendance.value = a.records
   duty.value = d.members
   periods.value = tt.periods
   hwRecords.value = (hr.records ?? []).filter((r: any) => !r.deleted)
+  // 跨天（含过了零点）重置祝福展开态，当日有寿星则重新取祝福
+  if (loadedBirthdayDay && loadedBirthdayDay !== today) wishExpanded.value = false
+  loadedBirthdayDay = today
   birthdays.value = bd.names ?? []
   if (birthdays.value.length) loadBirthdayWish()
   else birthdayWish.value = ''
@@ -314,6 +322,8 @@ async function loadBirthdayWish() {
 }
 
 watch(() => store.current?.id, load, { immediate: true })
+// 跨零点：按新日期重新拉当天生日，无寿星则隐藏、寄语恢复全宽
+watch(liveToday, () => load())
 watch(() => store.current?.id, loadParentInfo, { immediate: true })
 // 班级或寄语配置变化 / 轮换桶推进（切换周期到点）→ 重取一言（内置来源会被置空回退）
 watch(() => [store.current?.id, store.current?.quote_config, quoteBucket.value], loadQuote, { immediate: true })
@@ -629,8 +639,8 @@ onMounted(() => {
 <template>
   <div class="board" :style="{ ...boardStyle, transformOrigin: 'top left' }">
     <div class="board-main">
-      <!-- 第一行：时钟（hero 渐变锚点）+ 寄语 -->
-      <div class="row1">
+      <!-- 第一行：时钟 | 生日卡（有寿星才显示）| 寄语（有生日时被压缩让位） -->
+      <div class="row1" :class="{ 'with-birthday': birthdays.length }">
         <div class="hero-card clock-card">
           <div class="clock num">
             {{ clockHM }}<span class="sec">:{{ clockSS }}</span>
@@ -640,18 +650,23 @@ onMounted(() => {
             <span class="part">{{ dayPart }} · {{ slotLabel }}时段</span>
           </div>
         </div>
-        <div class="glass quote-card" :class="{ 'has-birthday': birthdays.length }">
-          <!-- 右上角生日角标：有寿星才显示，多人共同显示 -->
-          <div v-if="birthdays.length" class="birthday-corner">
-            <div class="bd-head">
-              <Icon name="calendar" :size="15" />
-              <span>今日生日</span>
-            </div>
-            <div class="bd-names">
-              <b v-for="n in birthdays" :key="n">{{ n }}</b>
-            </div>
-            <p class="bd-wish">{{ birthdayWish || '祝今天的寿星生日快乐，学习进步！' }}</p>
+
+        <!-- 生日提醒：单开 UI，与一言完全独立；无寿星不渲染 -->
+        <div v-if="birthdays.length" class="glass birthday-card" @click="wishExpanded = !wishExpanded">
+          <div class="bd-head">
+            <Icon name="calendar" :size="15" />
+            <span>今日生日</span>
           </div>
+          <div class="bd-names">
+            <b v-for="n in birthdays" :key="n">{{ n }}</b>
+          </div>
+          <p class="bd-wish" :class="{ expanded: wishExpanded }">
+            {{ birthdayWish || '祝今天的寿星生日快乐，学习进步！' }}
+          </p>
+          <span v-if="!wishExpanded && birthdayWish.length > 40" class="bd-more">点击展开全文</span>
+        </div>
+
+        <div class="glass quote-card">
           <Icon name="quote" :size="18" class="quote-icon" />
           <p class="quote-text">{{ quote.text }}</p>
           <p class="quote-author">{{ quote.author || '班级寄语' }}</p>
@@ -1008,50 +1023,61 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  min-width: 0;
 }
-/* 右上角生日角标 */
-.quote-card.has-birthday {
-  /* 顶部让出角标空间，避免寄语正文被遮挡 */
-  padding-top: 96px;
+/* 生日提醒：单开 UI，时钟与寄语之间独立一张卡；有寿星时寄语让位压缩 */
+.row1.with-birthday {
+  grid-template-columns: 1.15fr 0.9fr 0.85fr;
 }
-.birthday-corner {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  max-width: 52%;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: var(--tile-hw-bg);
-  border: 1px solid var(--tile-hw);
-  z-index: 1;
+.birthday-card {
+  padding: 14px 16px;
+  border-color: var(--tile-hw);
+  background: linear-gradient(135deg, var(--tile-hw-bg), var(--panel-strong));
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  /* 展开时祝福语在固定高度内滚动，不撑高整行 */
 }
 .bd-head {
   display: flex;
   align-items: center;
   gap: 5px;
   color: var(--tile-hw);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
 .bd-names {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 4px;
+  gap: 6px;
+  margin-top: 6px;
 }
 .bd-names b {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--text);
 }
 .bd-wish {
-  margin: 5px 0 0;
-  font-size: 11.5px;
-  line-height: 1.5;
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.6;
   color: var(--muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.bd-wish.expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  max-height: 160px;
+  overflow-y: auto;
+}
+.bd-more {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--primary);
 }
 .quote-icon {
   color: var(--faint);
