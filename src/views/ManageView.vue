@@ -939,13 +939,16 @@ useEscClose(showCreate, () => (showCreate.value = false))
       </div>
 
       <h3 class="sec-title" style="margin-top: 20px">每日寄语来源</h3>
-      <p class="foot-note" style="margin: 0 0 8px">大板寄语卡的句子来源。内置句子可自行添加（留空则使用默认 28 条）；一言接口来自 hitokoto.cn。</p>
+      <p class="foot-note" style="margin: 0 0 8px">选择大板寄语卡的句子来源，下方只显示对应来源的设置。</p>
       <div class="gseg">
         <button :class="{ on: quoteSource === 'builtin' }" @click="quoteSource = 'builtin'">内置句子</button>
         <button :class="{ on: quoteSource === 'hitokoto' }" @click="quoteSource = 'hitokoto'">一言接口</button>
       </div>
-      <div v-if="quoteSource === 'builtin'" style="margin-top: 10px">
-        <p class="foot-note" style="margin: 0 0 6px">自定义句子（句子 + 作者，最多 200 条、每句 ≤80 字；留空则恢复默认内置句子）：</p>
+
+      <!-- 内置句子：仅选中「内置句子」时显示 -->
+      <div v-if="quoteSource === 'builtin'" class="quote-panel">
+        <h4 class="panel-title">内置句子</h4>
+        <p class="foot-note" style="margin: 0 0 8px">自定义句子（句子 + 作者，最多 200 条、每句 ≤80 字；留空则恢复默认 28 条内置句子）。</p>
         <div class="quote-lines">
           <div v-for="(line, i) in quoteLines" :key="i" class="quote-line">
             <input v-model="line.text" class="ginput" placeholder="句子内容" maxlength="80" />
@@ -954,8 +957,18 @@ useEscClose(showCreate, () => (showCreate.value = false))
           </div>
           <button class="gmini" :disabled="quoteLines.length >= 200" @click="addQuoteLine">＋ 添加一条</button>
         </div>
+        <div class="row" style="margin-top: 10px; align-items: center">
+          <span class="foot-note">切换周期：</span>
+          <select v-model.number="quoteRefresh" class="gselect" style="width: auto">
+            <option v-for="opt in QUOTE_REFRESH_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          </select>
+        </div>
       </div>
-      <div v-if="quoteSource === 'hitokoto'" style="margin-top: 10px">
+
+      <!-- 一言接口：仅选中「一言接口」时显示 -->
+      <div v-if="quoteSource === 'hitokoto'" class="quote-panel">
+        <h4 class="panel-title">一言接口</h4>
+        <p class="foot-note" style="margin: 0 0 8px">句子来自 hitokoto.cn，按分类与长度筛选。</p>
         <p class="foot-note" style="margin: 0 0 6px">句子分类（可多选）：</p>
         <div class="cat-grid">
           <button
@@ -970,13 +983,14 @@ useEscClose(showCreate, () => (showCreate.value = false))
           <span class="foot-note">最大长度（10–100 字）：</span>
           <input v-model.number="quoteMaxLength" class="ginput" type="number" min="10" max="100" style="width: 90px" />
         </div>
+        <div class="row" style="margin-top: 10px; align-items: center">
+          <span class="foot-note">切换周期：</span>
+          <select v-model.number="quoteRefresh" class="gselect" style="width: auto">
+            <option v-for="opt in QUOTE_REFRESH_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          </select>
+        </div>
       </div>
-      <div class="row" style="margin-top: 10px; align-items: center">
-        <span class="foot-note">切换周期：</span>
-        <select v-model.number="quoteRefresh" class="gselect" style="width: auto">
-          <option v-for="opt in QUOTE_REFRESH_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-        </select>
-      </div>
+
       <button class="gbtn primary" style="margin-top: 12px" @click="saveQuoteConfig">保存寄语设置</button>
 
       <h3 class="sec-title" style="margin-top: 20px">家长视图（脱敏链接）</h3>
@@ -1356,6 +1370,19 @@ useEscClose(showCreate, () => (showCreate.value = false))
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.quote-panel {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+}
+.panel-title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
 }
 .bg-setting {
   margin-top: 12px;
