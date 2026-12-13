@@ -314,6 +314,7 @@ async function loadBirthdayWish() {
     const res = await post<{ text?: string }>('/api/birthday/wish', {
       classId: store.current!.id,
       names: birthdays.value,
+      day: liveToday.value,
     })
     birthdayWish.value = res.text ?? ''
   } catch {
