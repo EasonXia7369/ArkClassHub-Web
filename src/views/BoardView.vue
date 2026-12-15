@@ -1432,6 +1432,11 @@ onMounted(() => {
   --alarm-fg: #ef4444;
   --alarm-bg: rgba(239, 68, 68, 0.14);
 }
+/* 浅色主题下加深文字保证对比度 */
+:root:not(.dark) .alarm-blue { --alarm-fg: #1d4ed8; }
+:root:not(.dark) .alarm-yellow { --alarm-fg: #a16207; }
+:root:not(.dark) .alarm-orange { --alarm-fg: #c2410c; }
+:root:not(.dark) .alarm-red { --alarm-fg: #b91c1c; }
 .alarm-text {
   flex: 1;
   min-width: 0;
