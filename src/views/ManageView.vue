@@ -386,6 +386,7 @@ type WeatherCity = {
   label?: string
   latitude: number
   longitude: number
+  locationKey?: string
   weatherApi?: string
   alarmApi?: string
 }
@@ -436,6 +437,7 @@ async function chooseWeatherCity(item: WeatherCity) {
       city: item.label ? item.label.split(' · ').pop() : item.city || item.name,
       latitude: item.latitude,
       longitude: item.longitude,
+      locationKey: item.locationKey,
       weatherApi: weatherApiInput.value.trim(),
       alarmApi: alarmApiInput.value.trim(),
     })
@@ -444,6 +446,7 @@ async function chooseWeatherCity(item: WeatherCity) {
       latitude: item.latitude,
       longitude: item.longitude,
       label: item.label,
+      locationKey: item.locationKey,
       weatherApi: weatherApiInput.value.trim() || undefined,
       alarmApi: alarmApiInput.value.trim() || undefined,
     }
@@ -481,6 +484,7 @@ async function saveWeatherApis() {
       city: cfg.city ?? cfg.name,
       latitude: cfg.latitude,
       longitude: cfg.longitude,
+      locationKey: cfg.locationKey,
       weatherApi: cfg.weatherApi ?? '',
       alarmApi: cfg.alarmApi ?? '',
     })
@@ -1058,7 +1062,7 @@ useEscClose(showCreate, () => (showCreate.value = false))
       </div>
 
       <h3 class="sec-title" style="margin-top: 20px">天气城市</h3>
-      <p class="foot-note" style="margin: 0 0 8px">设置后大板会在出勤卡上方显示天气；不设置则不显示。数据来自 Open-Meteo（免 Key）。</p>
+      <p class="foot-note" style="margin: 0 0 8px">设置后大板会在出勤卡上方显示天气与气象预警；不设置则不显示。内置数据来自小米天气（含官方预警，免 Key）。</p>
       <div v-if="weatherCfg" class="row" style="align-items: center">
         <span class="ok-text">已设置：{{ weatherCfg.label || weatherCfg.city || weatherCfg.name }}</span>
         <button class="gmini danger" :disabled="weatherSaving" @click="clearWeatherCity">清除</button>
@@ -1079,14 +1083,14 @@ useEscClose(showCreate, () => (showCreate.value = false))
 
       <h4 class="panel-title" style="margin-top: 16px">自定义接口（可选）</h4>
       <p class="foot-note" style="margin: 0 0 8px">
-        留空即用内置 Open-Meteo 天气与中央气象台预警（约每 10 分钟更新）。天气接口支持
+        留空即用内置小米天气＋预警（约每 10 分钟更新）。也可改填 Open-Meteo 等天气接口：支持
         <code>{lat}</code> <code>{lon}</code> <code>{city}</code> 占位符，返回 Open-Meteo 或等效 JSON；
-        预警接口返回中央气象台格式或 <code>{ alarms: [...] }</code>。自定义预警源不再按城市名过滤，请确保接口已按城市返回。
+        预警接口兼容中央气象台格式或 <code>{ alarms: [...] }</code>。自定义预警源不再按城市名过滤，请确保接口已按城市返回。
       </p>
       <label class="flabel">天气接口 URL</label>
-      <input v-model="weatherApiInput" class="ginput" style="width: 100%" placeholder="https://…（留空用内置 Open-Meteo）" maxlength="500" />
+      <input v-model="weatherApiInput" class="ginput" style="width: 100%" placeholder="https://…（留空用内置小米天气）" maxlength="500" />
       <label class="flabel" style="margin-top: 8px">预警接口 URL</label>
-      <input v-model="alarmApiInput" class="ginput" style="width: 100%" placeholder="https://…（留空用中央气象台）" maxlength="500" />
+      <input v-model="alarmApiInput" class="ginput" style="width: 100%" placeholder="https://…（留空用小米预警）" maxlength="500" />
       <button class="gbtn primary" style="margin-top: 10px" :disabled="!weatherCfg || weatherApiSaving" @click="saveWeatherApis">
         {{ weatherApiSaving ? '保存中…' : '保存接口设置' }}
       </button>

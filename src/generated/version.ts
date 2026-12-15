@@ -1,6 +1,6 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.120"
-export const BUILD_AT = "2026-12-15T06:16:19.394Z"
+export const BUILD_AT = "2026-12-15T06:43:30.984Z"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
@@ -14,7 +14,11 @@ export const CHANGELOG: ChangeEntry[] = [
       },
       {
         "tag": "新增",
-        "text": "气象预警：天气卡顶部红/橙/黄/蓝分级横条显示预警（如「暴雪黄色预警」，最多 3 条、按级别与时间排序），内置中央气象台全国预警按城市名过滤；大板每 10 分钟单独刷新天气与预警。班级设置可自定义天气/预警两个 API 地址（天气支持 {lat}/{lon}/{city} 占位符），留空即用内置源。"
+        "text": "气象预警：天气卡顶部红/橙/黄/蓝分级横条显示预警（如「合肥暴雪黄色预警」，最多 3 条、按级别与时间排序），悬停可看预警正文；大板每 10 分钟单独刷新天气与预警。"
+      },
+      {
+        "tag": "更改",
+        "text": "内置天气源改为小米天气 wtr-v3（免 Key、区县级城市搜索、一次请求同时取实况与城市级预警，更准确及时）；Open-Meteo 与中央气象台改为可选的自定义接口。同时修复城市搜索接口误挂班级权限中间件导致搜索失败的问题。"
       }
     ]
   },

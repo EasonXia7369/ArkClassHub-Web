@@ -775,7 +775,7 @@ onMounted(() => {
         <div v-if="weather || alarms.length" class="glass weather-card">
           <!-- 气象预警横条：红/橙/黄/蓝分级配色，无预警不显示 -->
           <div v-if="alarms.length" class="weather-alarms">
-            <div v-for="(a, i) in alarms" :key="a.title + i" class="weather-alarm" :class="'alarm-' + a.level">
+            <div v-for="(a, i) in alarms" :key="a.title + i" class="weather-alarm" :class="'alarm-' + a.level" :title="a.detail || a.title">
               <Icon name="weatherAlarm" :size="14" />
               <span class="alarm-text">{{ a.text }}</span>
               <span v-if="a.issuedAt" class="alarm-time">{{ a.issuedAt }}</span>
@@ -786,7 +786,7 @@ onMounted(() => {
               <Icon :name="weatherOf(weather.code).icon" :size="36" class="weather-icon" />
               <div class="weather-temp num">{{ weather.temp }}°</div>
               <div class="weather-desc">
-                <b>{{ weatherOf(weather.code).label }}</b>
+                <b>{{ weather.label || weatherOf(weather.code).label }}</b>
                 <span>{{ weather.city }}</span>
               </div>
             </div>

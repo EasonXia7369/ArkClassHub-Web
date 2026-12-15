@@ -3,6 +3,8 @@ export interface Weather {
   city: string
   temp: number
   code: number
+  /** 内置小米源提供的精确天气描述；自定义 Open-Meteo 源则按 code 推导 */
+  label?: string
   high: number
   low: number
   precipitation: number
@@ -18,6 +20,8 @@ export interface Alarm {
   level: 'blue' | 'yellow' | 'orange' | 'red'
   issuedAt: string
   url: string
+  /** 预警正文，鼠标悬停时显示 */
+  detail?: string
 }
 
 /** WMO 天气码 → 中文描述 + 图标语义名 */
