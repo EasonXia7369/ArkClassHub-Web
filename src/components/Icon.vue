@@ -75,6 +75,7 @@ const MAP: Record<string, Component> = {
   weatherRain: CloudRain,
   weatherSnow: CloudSnow,
   weatherThunder: CloudLightning,
+  weatherAlarm: TriangleAlert,
   wind: Wind,
   droplets: Droplets,
   thermometer: Thermometer,

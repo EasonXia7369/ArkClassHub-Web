@@ -11,6 +11,15 @@ export interface Weather {
   observedAt: string
 }
 
+/** 气象预警（中央气象台或自定义接口），按级别配色 */
+export interface Alarm {
+  title: string
+  text: string
+  level: 'blue' | 'yellow' | 'orange' | 'red'
+  issuedAt: string
+  url: string
+}
+
 /** WMO 天气码 → 中文描述 + 图标语义名 */
 export function weatherOf(code: number): { label: string; icon: string } {
   if (code === 0) return { label: '晴', icon: 'weatherSun' }

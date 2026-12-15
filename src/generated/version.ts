@@ -1,6 +1,6 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.120"
-export const BUILD_AT = "2026-12-15T05:41:11.334Z"
+export const BUILD_AT = "2026-12-15T06:08:57.854Z"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
@@ -10,7 +10,11 @@ export const CHANGELOG: ChangeEntry[] = [
     "items": [
       {
         "tag": "新增",
-        "text": "大板天气卡：班级设置里搜索中文城市名保存后，大板出勤卡上方独立显示天气（当前温度/天气/今日高低温/降水概率/风向风级），数据来自 Open-Meteo 免 Key 接口，服务端按班级缓存 30 分钟；未配置城市则不显示。同时修复大板辅助请求失败阻塞整页加载的问题。"
+        "text": "大板天气卡：班级设置里搜索中文城市名保存后，大板出勤卡上方独立显示天气（当前温度/天气/今日高低温/降水概率/风向风级），数据来自 Open-Meteo 免 Key 接口；未配置城市则不显示。同时修复大板辅助请求失败阻塞整页加载的问题。"
+      },
+      {
+        "tag": "新增",
+        "text": "气象预警：天气卡顶部红/橙/黄/蓝分级横条显示预警（如「暴雪黄色预警」，最多 3 条、按级别与时间排序），内置中央气象台全国预警按城市名过滤；大板每 10 分钟单独刷新天气与预警。班级设置可自定义天气/预警两个 API 地址（天气支持 {lat}/{lon}/{city} 占位符），留空即用内置源。"
       }
     ]
   },

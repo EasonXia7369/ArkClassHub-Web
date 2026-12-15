@@ -380,21 +380,37 @@ const HITOKOTO_CATS: Array<{ code: string; label: string }> = [
   { code: 'l', label: '抖机灵' },
 ]
 /* ---------- 天气城市（Open-Meteo，大板天气卡用） ---------- */
-type WeatherCity = { name?: string; city?: string; label?: string; latitude: number; longitude: number }
+type WeatherCity = {
+  name?: string
+  city?: string
+  label?: string
+  latitude: number
+  longitude: number
+  weatherApi?: string
+  alarmApi?: string
+}
 const weatherCfg = ref<WeatherCity | null>(null)
 const weatherQuery = ref('')
 const weatherResults = ref<WeatherCity[]>([])
 const weatherSearching = ref(false)
 const weatherSaving = ref(false)
+const weatherApiInput = ref('')
+const alarmApiInput = ref('')
+const weatherApiSaving = ref(false)
 
 async function loadWeatherCfg() {
   if (!store.current) return
   try {
     const detail = await get<{ class?: any }>(`/api/classes/${store.current.id}`)
     const raw = detail.class?.weather_config
-    weatherCfg.value = raw ? JSON.parse(raw) : null
+    const cfg: WeatherCity | null = raw ? JSON.parse(raw) : null
+    weatherCfg.value = cfg
+    weatherApiInput.value = cfg?.weatherApi ?? ''
+    alarmApiInput.value = cfg?.alarmApi ?? ''
   } catch {
     weatherCfg.value = null
+    weatherApiInput.value = ''
+    alarmApiInput.value = ''
   }
 }
 
@@ -420,8 +436,17 @@ async function chooseWeatherCity(item: WeatherCity) {
       city: item.label ? item.label.split(' · ').pop() : item.city || item.name,
       latitude: item.latitude,
       longitude: item.longitude,
+      weatherApi: weatherApiInput.value.trim(),
+      alarmApi: alarmApiInput.value.trim(),
     })
-    weatherCfg.value = { city: (item as any).name ?? item.city, latitude: item.latitude, longitude: item.longitude, label: item.label }
+    weatherCfg.value = {
+      city: (item as any).name ?? item.city,
+      latitude: item.latitude,
+      longitude: item.longitude,
+      label: item.label,
+      weatherApi: weatherApiInput.value.trim() || undefined,
+      alarmApi: alarmApiInput.value.trim() || undefined,
+    }
     weatherResults.value = []
     weatherQuery.value = ''
     toast('天气城市已保存，大板将显示天气卡')
@@ -436,7 +461,36 @@ async function clearWeatherCity() {
   if (!store.current) return
   await del(`/api/classes/${store.current.id}/weather-config`)
   weatherCfg.value = null
+  weatherApiInput.value = ''
+  alarmApiInput.value = ''
+  weatherResults.value = []
   toast('已清除天气城市，大板不再显示天气卡')
+}
+
+/** 仅保存自定义接口（城市不变）；留空恢复内置源 */
+async function saveWeatherApis() {
+  if (!store.current || !weatherCfg.value) return
+  weatherApiSaving.value = true
+  try {
+    const cfg: WeatherCity = {
+      ...weatherCfg.value,
+      weatherApi: weatherApiInput.value.trim() || undefined,
+      alarmApi: alarmApiInput.value.trim() || undefined,
+    }
+    await put(`/api/classes/${store.current.id}/weather-config`, {
+      city: cfg.city ?? cfg.name,
+      latitude: cfg.latitude,
+      longitude: cfg.longitude,
+      weatherApi: cfg.weatherApi ?? '',
+      alarmApi: cfg.alarmApi ?? '',
+    })
+    weatherCfg.value = cfg
+    toast('接口已保存，大板约 10 分钟内刷新')
+  } catch (e: any) {
+    toast(e.message ?? '保存失败')
+  } finally {
+    weatherApiSaving.value = false
+  }
 }
 
 const quoteSource = ref<'builtin' | 'hitokoto'>('builtin')
@@ -1022,6 +1076,21 @@ useEscClose(showCreate, () => (showCreate.value = false))
           </button>
         </div>
       </template>
+
+      <h4 class="panel-title" style="margin-top: 16px">自定义接口（可选）</h4>
+      <p class="foot-note" style="margin: 0 0 8px">
+        留空即用内置 Open-Meteo 天气与中央气象台预警（约每 10 分钟更新）。天气接口支持
+        <code>{lat}</code> <code>{lon}</code> <code>{city}</code> 占位符，返回 Open-Meteo 或等效 JSON；
+        预警接口返回中央气象台格式或 <code>{ alarms: [...] }</code>。自定义预警源不再按城市名过滤，请确保接口已按城市返回。
+      </p>
+      <label class="flabel">天气接口 URL</label>
+      <input v-model="weatherApiInput" class="ginput" style="width: 100%" placeholder="https://…（留空用内置 Open-Meteo）" maxlength="500" />
+      <label class="flabel" style="margin-top: 8px">预警接口 URL</label>
+      <input v-model="alarmApiInput" class="ginput" style="width: 100%" placeholder="https://…（留空用中央气象台）" maxlength="500" />
+      <button class="gbtn primary" style="margin-top: 10px" :disabled="!weatherCfg || weatherApiSaving" @click="saveWeatherApis">
+        {{ weatherApiSaving ? '保存中…' : '保存接口设置' }}
+      </button>
+      <p v-if="!weatherCfg" class="foot-note" style="margin: 6px 0 0">请先设置天气城市后再保存接口。</p>
 
       <h3 class="sec-title" style="margin-top: 20px">每日寄语来源</h3>
       <p class="foot-note" style="margin: 0 0 8px">选择大板寄语卡的句子来源，下方只显示对应来源的设置。</p>

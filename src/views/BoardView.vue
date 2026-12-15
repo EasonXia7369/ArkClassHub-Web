@@ -11,7 +11,7 @@ import QRCode from 'qrcode'
 import { useClassStore } from '@/stores/class'
 import { dk } from '@/utils/dates'
 import { useEscClose } from '@/composables/useEscClose'
-import { weatherOf, windDirOf, windLevelOf, type Weather } from '@/composables/useWeather'
+import { weatherOf, windDirOf, windLevelOf, type Weather, type Alarm } from '@/composables/useWeather'
 import { parentLinkOf } from '@/utils/publicOrigin'
 import Icon from '@/components/Icon.vue'
 
@@ -228,8 +228,10 @@ const hwRecords = ref<BoardRecord[]>([])
 /** 当天生日（大板右上角独立卡：无寿星不显示，多人共同显示） */
 const birthdays = ref<string[]>([])
 const birthdayWish = ref('')
-/** 天气（未配置城市或请求失败时为 null，天气卡不渲染） */
+/** 天气（未配置城市或请求失败时为 null） */
 const weather = ref<Weather | null>(null)
+/** 气象预警（与天气同接口返回，单独每 10 分钟刷新） */
+const alarms = ref<Alarm[]>([])
 /** 祝福语展开全文（点击卡片切换；跨天重置） */
 const wishExpanded = ref(false)
 /** 实时日期（随大板时钟跨零点更新，用于生日卡当天判定与自动恢复） */
@@ -305,6 +307,7 @@ async function load() {
   periods.value = tt.periods
   hwRecords.value = (hr.records ?? []).filter((r: any) => !r.deleted)
   weather.value = wt.weather ?? null
+  alarms.value = wt.alarms ?? []
   // 跨天（含过了零点）重置祝福展开态，当日有寿星则重新取祝福
   if (loadedBirthdayDay && loadedBirthdayDay !== today) wishExpanded.value = false
   loadedBirthdayDay = today
@@ -312,6 +315,21 @@ async function load() {
   if (birthdays.value.length) loadBirthdayWish()
   else birthdayWish.value = ''
 }
+
+/** 天气与预警单独每 10 分钟刷新，不影响其它大板数据 */
+async function refreshWeather() {
+  if (!store.current) return
+  try {
+    const res = await get<{ weather?: Weather | null; alarms?: Alarm[] }>(
+      `/api/classes/${store.current.id}/weather`,
+    )
+    weather.value = res.weather ?? null
+    alarms.value = res.alarms ?? []
+  } catch {
+    // 刷新失败保留上次数据
+  }
+}
+useIntervalFn(refreshWeather, 10 * 60_000, { immediate: false })
 
 /** 生日祝福：有寿星才请求 AI，按日期+名单缓存 */
 async function loadBirthdayWish() {
@@ -754,20 +772,30 @@ onMounted(() => {
 
     <!-- 右列：天气（未配置城市则不显示） + 出勤概况 + 值日生 -->
     <div class="board-side">
-        <div v-if="weather" class="glass weather-card">
-          <div class="weather-main">
-            <Icon :name="weatherOf(weather.code).icon" :size="36" class="weather-icon" />
-            <div class="weather-temp num">{{ weather.temp }}°</div>
-            <div class="weather-desc">
-              <b>{{ weatherOf(weather.code).label }}</b>
-              <span>{{ weather.city }}</span>
+        <div v-if="weather || alarms.length" class="glass weather-card">
+          <!-- 气象预警横条：红/橙/黄/蓝分级配色，无预警不显示 -->
+          <div v-if="alarms.length" class="weather-alarms">
+            <div v-for="(a, i) in alarms" :key="a.title + i" class="weather-alarm" :class="'alarm-' + a.level">
+              <Icon name="weatherAlarm" :size="14" />
+              <span class="alarm-text">{{ a.text }}</span>
+              <span v-if="a.issuedAt" class="alarm-time">{{ a.issuedAt }}</span>
             </div>
           </div>
-          <div class="weather-metrics">
-            <span><Icon name="thermometer" :size="13" /> {{ weather.low }}~{{ weather.high }}°</span>
-            <span><Icon name="droplets" :size="13" /> {{ weather.precipitation }}%</span>
-            <span><Icon name="wind" :size="13" /> {{ windDirOf(weather.windDir) }}风 {{ windLevelOf(weather.windSpeed) }}级</span>
-          </div>
+          <template v-if="weather">
+            <div class="weather-main">
+              <Icon :name="weatherOf(weather.code).icon" :size="36" class="weather-icon" />
+              <div class="weather-temp num">{{ weather.temp }}°</div>
+              <div class="weather-desc">
+                <b>{{ weatherOf(weather.code).label }}</b>
+                <span>{{ weather.city }}</span>
+              </div>
+            </div>
+            <div class="weather-metrics">
+              <span><Icon name="thermometer" :size="13" /> {{ weather.low }}~{{ weather.high }}°</span>
+              <span><Icon name="droplets" :size="13" /> {{ weather.precipitation }}%</span>
+              <span><Icon name="wind" :size="13" /> {{ windDirOf(weather.windDir) }}风 {{ windLevelOf(weather.windSpeed) }}级</span>
+            </div>
+          </template>
         </div>
         <div class="glass att-card">
           <div class="sec-head">
@@ -1363,6 +1391,59 @@ onMounted(() => {
 /* 天气卡（出勤卡上方） */
 .weather-card {
   padding: 16px 18px;
+}
+/* 预警横条（分级配色） */
+.weather-alarms {
+  margin-bottom: 10px;
+}
+.weather-alarm {
+  --alarm-fg: #eab308;
+  --alarm-bg: rgba(234, 179, 8, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: 4px;
+  padding: 5px 8px;
+  border-left: 3px solid var(--alarm-fg);
+  border-radius: 6px;
+  background: var(--alarm-bg);
+  color: var(--alarm-fg);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.weather-alarm:last-child {
+  margin-bottom: 0;
+}
+.alarm-blue {
+  --alarm-fg: #3b82f6;
+  --alarm-bg: rgba(59, 130, 246, 0.12);
+}
+.alarm-yellow {
+  --alarm-fg: #eab308;
+  --alarm-bg: rgba(234, 179, 8, 0.14);
+}
+.alarm-orange {
+  --alarm-fg: #f97316;
+  --alarm-bg: rgba(249, 115, 22, 0.14);
+}
+.alarm-red {
+  --alarm-fg: #ef4444;
+  --alarm-bg: rgba(239, 68, 68, 0.14);
+}
+.alarm-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alarm-time {
+  flex: none;
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.8;
 }
 .weather-main {
   display: flex;
