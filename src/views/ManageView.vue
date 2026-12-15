@@ -361,6 +361,7 @@ async function initSettings() {
     } catch {
       quickPhrasesText.value = ''
     }
+    await loadWeatherCfg()
   }
 }
 
@@ -378,6 +379,66 @@ const HITOKOTO_CATS: Array<{ code: string; label: string }> = [
   { code: 'k', label: '哲学' },
   { code: 'l', label: '抖机灵' },
 ]
+/* ---------- 天气城市（Open-Meteo，大板天气卡用） ---------- */
+type WeatherCity = { name?: string; city?: string; label?: string; latitude: number; longitude: number }
+const weatherCfg = ref<WeatherCity | null>(null)
+const weatherQuery = ref('')
+const weatherResults = ref<WeatherCity[]>([])
+const weatherSearching = ref(false)
+const weatherSaving = ref(false)
+
+async function loadWeatherCfg() {
+  if (!store.current) return
+  try {
+    const detail = await get<{ class?: any }>(`/api/classes/${store.current.id}`)
+    const raw = detail.class?.weather_config
+    weatherCfg.value = raw ? JSON.parse(raw) : null
+  } catch {
+    weatherCfg.value = null
+  }
+}
+
+async function searchWeatherCity() {
+  const q = weatherQuery.value.trim()
+  if (!q) return
+  weatherSearching.value = true
+  try {
+    const res = await get<{ results: WeatherCity[] }>(`/api/weather/search?q=${encodeURIComponent(q)}`)
+    weatherResults.value = res.results ?? []
+  } catch {
+    weatherResults.value = []
+  } finally {
+    weatherSearching.value = false
+  }
+}
+
+async function chooseWeatherCity(item: WeatherCity) {
+  if (!store.current) return
+  weatherSaving.value = true
+  try {
+    await put(`/api/classes/${store.current.id}/weather-config`, {
+      city: item.label ? item.label.split(' · ').pop() : item.city || item.name,
+      latitude: item.latitude,
+      longitude: item.longitude,
+    })
+    weatherCfg.value = { city: (item as any).name ?? item.city, latitude: item.latitude, longitude: item.longitude, label: item.label }
+    weatherResults.value = []
+    weatherQuery.value = ''
+    toast('天气城市已保存，大板将显示天气卡')
+  } catch (e: any) {
+    toast(e.message ?? '保存失败')
+  } finally {
+    weatherSaving.value = false
+  }
+}
+
+async function clearWeatherCity() {
+  if (!store.current) return
+  await del(`/api/classes/${store.current.id}/weather-config`)
+  weatherCfg.value = null
+  toast('已清除天气城市，大板不再显示天气卡')
+}
+
 const quoteSource = ref<'builtin' | 'hitokoto'>('builtin')
 /** 自定义内置句子（句子 + 作者两栏）；留空则大板回退到默认内置句子 */
 const quoteLines = ref<Array<{ text: string; author: string }>>([])
@@ -941,6 +1002,26 @@ useEscClose(showCreate, () => (showCreate.value = false))
           <input v-model.number="personal.bgDim" type="range" min="0" max="80" step="5" />
         </label>
       </div>
+
+      <h3 class="sec-title" style="margin-top: 20px">天气城市</h3>
+      <p class="foot-note" style="margin: 0 0 8px">设置后大板会在出勤卡上方显示天气；不设置则不显示。数据来自 Open-Meteo（免 Key）。</p>
+      <div v-if="weatherCfg" class="row" style="align-items: center">
+        <span class="ok-text">已设置：{{ weatherCfg.label || weatherCfg.city || weatherCfg.name }}</span>
+        <button class="gmini danger" :disabled="weatherSaving" @click="clearWeatherCity">清除</button>
+      </div>
+      <template v-else>
+        <div class="row" style="align-items: center">
+          <input v-model="weatherQuery" class="ginput" style="flex: 1" placeholder="输入城市名，如 杭州" maxlength="30" @keyup.enter="searchWeatherCity" />
+          <button class="gbtn" :disabled="weatherSearching || !weatherQuery.trim()" @click="searchWeatherCity">
+            {{ weatherSearching ? '搜索中…' : '搜索' }}
+          </button>
+        </div>
+        <div v-if="weatherResults.length" class="cat-grid" style="margin-top: 8px">
+          <button v-for="(r, i) in weatherResults" :key="i" class="gmini" :disabled="weatherSaving" @click="chooseWeatherCity(r)">
+            {{ r.label || r.name }}
+          </button>
+        </div>
+      </template>
 
       <h3 class="sec-title" style="margin-top: 20px">每日寄语来源</h3>
       <p class="foot-note" style="margin: 0 0 8px">选择大板寄语卡的句子来源，下方只显示对应来源的设置。</p>

@@ -1,12 +1,22 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.120"
-export const BUILD_AT = "2026-12-13T23:45:23.700Z"
+export const BUILD_AT = "2026-12-15T05:41:11.334Z"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    "date": "2026-12-12",
+    "date": "2026-12-15",
     "version": "1.0.0.120",
+    "items": [
+      {
+        "tag": "新增",
+        "text": "大板天气卡：班级设置里搜索中文城市名保存后，大板出勤卡上方独立显示天气（当前温度/天气/今日高低温/降水概率/风向风级），数据来自 Open-Meteo 免 Key 接口，服务端按班级缓存 30 分钟；未配置城市则不显示。同时修复大板辅助请求失败阻塞整页加载的问题。"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "version": "1.0.0.118",
     "items": [
       {
         "tag": "优化",
@@ -20,7 +30,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-12-11",
-    "version": "1.0.0.118",
+    "version": "1.0.0.116",
     "items": [
       {
         "tag": "修复",
@@ -38,7 +48,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-12-10",
-    "version": "1.0.0.116",
+    "version": "1.0.0.114",
     "items": [
       {
         "tag": "新增",
@@ -60,7 +70,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-12-09",
-    "version": "1.0.0.114",
+    "version": "1.0.0.112",
     "items": [
       {
         "tag": "优化",
@@ -82,7 +92,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-12-08",
-    "version": "1.0.0.112",
+    "version": "1.0.0.110",
     "items": [
       {
         "tag": "更改",
@@ -104,7 +114,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-12-07",
-    "version": "1.0.0.110",
+    "version": "1.0.0.108",
     "items": [
       {
         "tag": "新增",
@@ -114,7 +124,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-27",
-    "version": "1.0.0.108",
+    "version": "1.0.0.106",
     "items": [
       {
         "tag": "新增",
@@ -196,7 +206,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-26",
-    "version": "1.0.0.106",
+    "version": "1.0.0.104",
     "items": [
       {
         "tag": "新增",
@@ -234,7 +244,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-25",
-    "version": "1.0.0.104",
+    "version": "1.0.0.102",
     "items": [
       {
         "tag": "新增",
@@ -268,7 +278,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-24",
-    "version": "1.0.0.102",
+    "version": "1.0.0.100",
     "items": [
       {
         "tag": "优化",
@@ -310,7 +320,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-23",
-    "version": "1.0.0.100",
+    "version": "1.0.0.98",
     "items": [
       {
         "tag": "新增",
@@ -344,7 +354,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-22",
-    "version": "1.0.0.98",
+    "version": "1.0.0.96",
     "items": [
       {
         "tag": "新增",
@@ -370,7 +380,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-21",
-    "version": "1.0.0.96",
+    "version": "1.0.0.94",
     "items": [
       {
         "tag": "新增",
@@ -420,7 +430,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-20",
-    "version": "1.0.0.94",
+    "version": "1.0.0.92",
     "items": [
       {
         "tag": "新增",
@@ -450,7 +460,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-18",
-    "version": "1.0.0.92",
+    "version": "1.0.0.90",
     "items": [
       {
         "tag": "新增",
@@ -484,7 +494,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-17",
-    "version": "1.0.0.90",
+    "version": "1.0.0.88",
     "items": [
       {
         "tag": "新增",
@@ -494,7 +504,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-16",
-    "version": "1.0.0.88",
+    "version": "1.0.0.86",
     "items": [
       {
         "tag": "优化",
@@ -512,7 +522,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-15",
-    "version": "1.0.0.86",
+    "version": "1.0.0.84",
     "items": [
       {
         "tag": "新增",
@@ -578,7 +588,7 @@ export const CHANGELOG: ChangeEntry[] = [
   },
   {
     "date": "2026-11-14",
-    "version": "1.0.0.84",
+    "version": "1.0.0.82",
     "items": [
       {
         "tag": "发布",

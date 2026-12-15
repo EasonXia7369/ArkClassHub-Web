@@ -11,6 +11,7 @@ import QRCode from 'qrcode'
 import { useClassStore } from '@/stores/class'
 import { dk } from '@/utils/dates'
 import { useEscClose } from '@/composables/useEscClose'
+import { weatherOf, windDirOf, windLevelOf, type Weather } from '@/composables/useWeather'
 import { parentLinkOf } from '@/utils/publicOrigin'
 import Icon from '@/components/Icon.vue'
 
@@ -227,6 +228,8 @@ const hwRecords = ref<BoardRecord[]>([])
 /** 当天生日（大板右上角独立卡：无寿星不显示，多人共同显示） */
 const birthdays = ref<string[]>([])
 const birthdayWish = ref('')
+/** 天气（未配置城市或请求失败时为 null，天气卡不渲染） */
+const weather = ref<Weather | null>(null)
 /** 祝福语展开全文（点击卡片切换；跨天重置） */
 const wishExpanded = ref(false)
 /** 实时日期（随大板时钟跨零点更新，用于生日卡当天判定与自动恢复） */
@@ -286,19 +289,22 @@ const hasExceptionNames = computed(
 async function load() {
   if (!store.current) return
   const cid = store.current.id
-  const [t, a, d, tt, hr, bd] = await Promise.all([
+  const [t, a, d, tt, hr, bd, wt] = await Promise.all([
     get<any>(`/api/classes/${cid}/hw-tasks?from=${boardFrom}&to=${today}`),
     get<any>(`/api/classes/${cid}/attendance?day=${today}`),
     get<any>(`/api/classes/${cid}/duty/today`),
     get<any>(`/api/classes/${cid}/timetable/today`),
     get<any>(`/api/classes/${cid}/hw-records?from=${boardFrom}&to=${today}`),
-    get<any>(`/api/classes/${cid}/birthdays/today?day=${liveToday.value}`),
+    // 辅助请求失败不应阻塞整页数据（如旧版后端没有这些接口）
+    get<any>(`/api/classes/${cid}/birthdays/today?day=${liveToday.value}`).catch(() => ({ names: [] })),
+    get<any>(`/api/classes/${cid}/weather`).catch(() => ({ weather: null })),
   ])
   tasks.value = t.tasks
   attendance.value = a.records
   duty.value = d.members
   periods.value = tt.periods
   hwRecords.value = (hr.records ?? []).filter((r: any) => !r.deleted)
+  weather.value = wt.weather ?? null
   // 跨天（含过了零点）重置祝福展开态，当日有寿星则重新取祝福
   if (loadedBirthdayDay && loadedBirthdayDay !== today) wishExpanded.value = false
   loadedBirthdayDay = today
@@ -746,8 +752,23 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- 右列：出勤概况 + 值日生 -->
+    <!-- 右列：天气（未配置城市则不显示） + 出勤概况 + 值日生 -->
     <div class="board-side">
+        <div v-if="weather" class="glass weather-card">
+          <div class="weather-main">
+            <Icon :name="weatherOf(weather.code).icon" :size="36" class="weather-icon" />
+            <div class="weather-temp num">{{ weather.temp }}°</div>
+            <div class="weather-desc">
+              <b>{{ weatherOf(weather.code).label }}</b>
+              <span>{{ weather.city }}</span>
+            </div>
+          </div>
+          <div class="weather-metrics">
+            <span><Icon name="thermometer" :size="13" /> {{ weather.low }}~{{ weather.high }}°</span>
+            <span><Icon name="droplets" :size="13" /> {{ weather.precipitation }}%</span>
+            <span><Icon name="wind" :size="13" /> {{ windDirOf(weather.windDir) }}风 {{ windLevelOf(weather.windSpeed) }}级</span>
+          </div>
+        </div>
         <div class="glass att-card">
           <div class="sec-head">
             <h2><span class="ico-tile" style="--tile-color: var(--ico-attend); --tile-bg: var(--tile-attend-bg)"><Icon name="attendance" :size="15" /></span> 今日出勤概况</h2>
@@ -1339,6 +1360,56 @@ onMounted(() => {
   gap: 5px;
 }
 
+/* 天气卡（出勤卡上方） */
+.weather-card {
+  padding: 16px 18px;
+}
+.weather-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.weather-icon {
+  flex: none;
+  color: var(--tile-hw);
+}
+.weather-temp {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.weather-desc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-left: auto;
+  text-align: right;
+}
+.weather-desc b {
+  font-size: 13px;
+}
+.weather-desc span {
+  font-size: 11px;
+  color: var(--faint);
+}
+.weather-metrics {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 11.5px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.weather-metrics span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
 /* 出勤概况 */
 .att-card,
 .duty-card {
