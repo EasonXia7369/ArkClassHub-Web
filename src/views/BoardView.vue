@@ -86,6 +86,7 @@ onBeforeUnmount(() => {
 /* ---------- 大时钟 ---------- */
 const now = ref(dayjs())
 useIntervalFn(() => (now.value = dayjs()), 1000)
+const weekCn = computed(() => '一二三四五六日'[now.value.day() === 0 ? 6 : now.value.day() - 1])
 const clockHM = computed(() => now.value.format('HH:mm'))
 const clockSS = computed(() => now.value.format('ss'))
 const dateLine = computed(
@@ -664,15 +665,34 @@ onMounted(() => {
 <template>
   <div class="board" :style="{ ...boardStyle, transformOrigin: 'top left' }">
     <div class="board-main">
-      <!-- 第一行：时钟 | 生日卡（有寿星才显示）| 寄语（有生日时被压缩让位） -->
+      <!-- 第一行：时钟 | 课程表横幅 | 生日卡（有寿星才显示）| 寄语（有生日时被压缩让位） -->
       <div class="row1" :class="{ 'with-birthday': birthdays.length }">
-        <div class="hero-card clock-card">
-          <div class="clock num">
-            {{ clockHM }}<span class="sec">:{{ clockSS }}</span>
+        <!-- 新增：课程表横幅（只显示星期几 + 课程） -->
+        <div class="hero-card timetable-banner">
+          <div class="timetable-header">
+            <span class="timetable-className">{{ store.current?.name ?? '' }}</span>
+            <span class="timetable-grade">{{ store.current?.grade ?? '' }}</span>
           </div>
-          <div class="clock-meta">
-            <span>{{ dateLine }}</span>
-            <span class="part">{{ dayPart }} · {{ slotLabel }}时段</span>
+          <div class="timetable-weekday">
+            星期{{ weekCn }}
+          </div>
+          <div class="timetable-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>节次</th>
+                  <th>科目</th>
+                  <th>任课老师</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="p in periods" :key="p.period">
+                  <td class="tt-p num">{{ p.period }}</td>
+                  <td><span class="subject-name">{{ p.subject }}</span></td>
+                  <td><span v-if="p.teacher" class="foot-note">{{ p.teacher }}</span></td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -1391,6 +1411,71 @@ onMounted(() => {
 /* 天气卡（出勤卡上方） */
 .weather-card {
   padding: 16px 18px;
+}
+/* 星期几 + 课程表横幅 */
+.timetable-banner {
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: var(--field);
+  overflow: hidden;
+}
+.timetable-banner .timetable-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.timetable-header .timetable-className {
+  font-weight: 600;
+  color: var(--text);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.timetable-header .timetable-grade {
+  color: var(--muted);
+  font-size: 11px;
+}
+.timetable-banner .timetable-weekday {
+  padding: 6px 12px;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+.timetable-banner .timetable-table {
+  width: 100%;
+}
+.timetable-banner table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.timetable-banner th,
+.timetable-banner td {
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+}
+.timetable-banner .tt-p {
+  width: 30px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.timetable-banner .subject-name {
+  font-weight: 600;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.timetable-banner .foot-note {
+  font-size: 11px;
+  color: var(--muted);
 }
 /* 预警横条（分级配色） */
 .weather-alarms {
