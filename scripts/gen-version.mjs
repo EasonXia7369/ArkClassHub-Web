@@ -41,6 +41,9 @@ function parseChangelog(md) {
   return groups
 }
 
+// 构建/CI 跑在 UTC；发布时间固化成北京时间（UTC+8），前端展示也固定 Asia/Shanghai
+const buildAt = new Date(Date.now() + 8 * 3600_000).toISOString().replace('Z', '+08:00')
+
 const groups = parseChangelog(readFileSync(changelogPath, 'utf8'))
 const entries = groups.map((g, i) => ({
   date: g.date,
@@ -52,7 +55,7 @@ const entries = groups.map((g, i) => ({
 mkdirSync(outDir, { recursive: true })
 const body = `// 由 scripts/gen-version.mjs 自动生成，请勿手动修改。\n` +
   `export const APP_VERSION = ${JSON.stringify(version)}\n` +
-  `export const BUILD_AT = ${JSON.stringify(new Date().toISOString())}\n` +
+  `export const BUILD_AT = ${JSON.stringify(buildAt)}\n` +
   `export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'\n` +
   `export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }\n` +
   `export const CHANGELOG: ChangeEntry[] = ${JSON.stringify(entries, null, 2)}\n`

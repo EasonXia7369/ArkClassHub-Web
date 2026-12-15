@@ -2,6 +2,27 @@ import dayjs from 'dayjs'
 
 export const dk = (d: Date | dayjs.Dayjs = new Date()) => dayjs(d).format('YYYY-MM-DD')
 
+/**
+ * 任意时间戳 → 北京时间（UTC+8）展示串。
+ * 构建/CI（以及 Cloudflare）跑在 UTC，浏览器时区也不可控，这里统一固定 Asia/Shanghai。
+ */
+export function beijingTime(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      hour12: false,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+  } catch {
+    return ''
+  }
+}
+
 export const weekdayCn = (k: string) => '周' + ['日', '一', '二', '三', '四', '五', '六'][dayjs(k).day()]
 
 export const SLOT_LABEL: Record<string, string> = {

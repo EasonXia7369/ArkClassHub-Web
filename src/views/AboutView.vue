@@ -4,6 +4,7 @@ import { API_BASE } from '@/api'
 import { desktopBridge, type ArkWebSyncState } from '@/utils/platform'
 import BrandLogo from '@/components/BrandLogo.vue'
 import { APP_VERSION, BUILD_AT, CHANGELOG, type ChangeEntry } from '@/generated/version'
+import { beijingTime } from '@/utils/dates'
 
 /** 当前前端构建指纹（与热同步的版本对比口径一致）：入口 JS 文件名里的哈希 */
 function frontHash(): string | null {
@@ -12,12 +13,7 @@ function frontHash(): string | null {
 }
 
 const front = ref(frontHash())
-const buildAt = ref('')
-try {
-  buildAt.value = new Date(BUILD_AT).toLocaleString('zh-CN', { hour12: false })
-} catch {
-  buildAt.value = ''
-}
+const buildAt = ref(beijingTime(BUILD_AT))
 
 /** 条目按标签着色 */
 const tagClass = (tag: string) => {

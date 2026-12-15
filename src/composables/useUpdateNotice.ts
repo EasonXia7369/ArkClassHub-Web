@@ -3,6 +3,7 @@ import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { isDesktop } from '@/utils/platform'
 import { APP_VERSION, BUILD_AT, CHANGELOG, type ChangeEntry } from '@/generated/version'
+import { beijingTime } from '@/utils/dates'
 
 const SEEN_KEY = 'ark-last-version'
 
@@ -28,7 +29,7 @@ export function useUpdateNotice() {
   const visible = ref(false)
   const changes = ref<ChangeEntry[]>([])
   const version = APP_VERSION
-  const buildAt = new Date(BUILD_AT).toLocaleString('zh-CN', { hour12: false })
+  const buildAt = beijingTime(BUILD_AT)
 
   const allowed = computed(() => {
     if (isDesktop === undefined ? false : isDesktop) {

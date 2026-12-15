@@ -22,7 +22,7 @@ function mockServer(): Plugin {
 export default defineConfig(({ mode }) => ({
   // 构建时间戳：关于页展示「构建于」（每次构建刷新）
   define: {
-    __BUILD_AT__: JSON.stringify(new Date().toISOString()),
+    __BUILD_AT__: JSON.stringify(new Date(Date.now() + 8 * 3600_000).toISOString().replace('Z', '+08:00')),
   },
   plugins: [
     mockServer(),
