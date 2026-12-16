@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import AppShell from '@/components/AppShell.vue'
 import UpdateNotice from '@/components/UpdateNotice.vue'
+import SelectionContextMenu from '@/components/SelectionContextMenu.vue'
 import { useUpdateNotice } from '@/composables/useUpdateNotice'
 import { installGlobalRipple } from '@/composables/useRipple'
 import { usePersonalization } from '@/composables/usePersonalization'
@@ -29,4 +30,6 @@ onBeforeUnmount(() => uninstallRipple?.())
     <UpdateNotice />
   </AppShell>
   <RouterView v-else />
+  <!-- 选中文字右键菜单（全选/复制，浏览器端；桌面壳用原生菜单，此处自动跳过） -->
+  <SelectionContextMenu />
 </template>

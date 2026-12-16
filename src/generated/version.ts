@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.192"
-export const BUILD_AT = "2026-12-16T13:01:45.363+08:00"
+export const APP_VERSION = "1.0.0.194"
+export const BUILD_AT = "2026-12-16T14:03:31.701+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-16",
+    "version": "1.0.0.194",
+    "items": [
+      {
+        "tag": "新增",
+        "text": "选中文字右键菜单（浏览器端）：选中文字后右键弹出「全选 / 复制」轻量菜单；桌面壳继续用原生右键菜单（本次重打包后 exe 生效），触屏与输入框仍走浏览器原生菜单。"
+      }
+    ]
+  },
   {
     "date": "2026-12-16",
     "version": "1.0.0.192",
