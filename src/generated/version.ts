@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.192"
-export const BUILD_AT = "2026-12-16T13:01:45.363+08:00"
+export const APP_VERSION = "1.0.0.194"
+export const BUILD_AT = "2026-12-16T16:20:30.855+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-16",
+    "version": "1.0.0.194",
+    "items": [
+      {
+        "tag": "优化",
+        "text": "设置页整理：「班级设置」内部拆为五个分组（基本信息 / 成员与权限 / 大板展示 / 家长与安全 / 数据备份），桌面端左侧分组导航、手机端横滑 chips，每组卡片化（标题 + 一句说明 + 统一布局）；「个性化」独立为顶层设置页，并明确标注「仅本设备生效」。"
+      }
+    ]
+  },
   {
     "date": "2026-12-16",
     "version": "1.0.0.192",

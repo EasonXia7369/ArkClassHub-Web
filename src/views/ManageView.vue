@@ -3,7 +3,6 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { get, post, put, del } from '@/api'
 import { useAi } from '@/composables/useAi'
-import { usePersonalization, imageToDataUrl, type IconStyle, type ThemeColor, type HeroStyle, type Density } from '@/composables/usePersonalization'
 import { saveFile } from '@/utils/platform'
 import { parentLinkOf } from '@/utils/publicOrigin'
 import { useEscClose } from '@/composables/useEscClose'
@@ -13,6 +12,7 @@ import StudentsManager from '@/components/StudentsManager.vue'
 import TimetableBoard from '@/components/TimetableBoard.vue'
 import DutyBoard from '@/components/DutyBoard.vue'
 import BirthdayBoard from '@/components/BirthdayBoard.vue'
+import PersonalizationBoard from '@/components/PersonalizationBoard.vue'
 import AuditPanel from '@/components/AuditPanel.vue'
 import SchoolAdminBoard from '@/components/SchoolAdminBoard.vue'
 import GradeSummaryBoard from '@/components/GradeSummaryBoard.vue'
@@ -23,23 +23,17 @@ const route = useRoute()
 const auth = useAuthStore()
 const store = useClassStore()
 const { invalidate: invalidateAi } = useAi()
-const { state: personal } = usePersonalization()
-const bgFile = ref<HTMLInputElement | null>(null)
-async function onBgPick(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  if (!file) return
-  try {
-    personal.bgImage = await imageToDataUrl(file)
-    toast('背景图片已应用')
-  } catch (err: any) {
-    toast(err?.message ?? '图片处理失败')
-  }
-  if (bgFile.value) bgFile.value.value = ''
-}
-function clearBg() {
-  personal.bgImage = ''
-  toast('已恢复默认背景')
-}
+
+/** 班级设置内部分组（组内导航切换式） */
+type SettingGroup = 'basic' | 'member' | 'board' | 'parent' | 'data'
+const SETTING_GROUPS: Array<{ key: SettingGroup; label: string; icon: string }> = [
+  { key: 'basic', label: '基本信息', icon: 'settings' },
+  { key: 'member', label: '成员与权限', icon: 'users' },
+  { key: 'board', label: '大板展示', icon: 'board' },
+  { key: 'parent', label: '家长与安全', icon: 'lock' },
+  { key: 'data', label: '数据备份', icon: 'download' },
+]
+const settingGroup = ref<SettingGroup>('basic')
 
 const isAdmin = computed(() => auth.user?.role === 'admin')
 const isStudent = computed(() => auth.user?.role === 'student')
@@ -125,6 +119,7 @@ type Tab =
   | 'duty'
   | 'birthday'
   | 'settings'
+  | 'personal'
   | 'audit'
   | 'accounts'
   | 'invites'
@@ -152,6 +147,7 @@ const tabs = computed<Array<{ key: Tab; label: string; icon: string }>>(() => {
       { key: 'duty', label: '值日表', icon: 'calendar' },
       { key: 'birthday', label: '生日提醒', icon: 'calendar' },
       { key: 'settings', label: '班级设置', icon: 'settings' },
+      { key: 'personal', label: '个性化', icon: 'settings' },
     )
   }
   // 日志：班主任/平台超管=本班（需班级）；校管理员=全校
@@ -958,248 +954,243 @@ useEscClose(showCreate, () => (showCreate.value = false))
   <BirthdayBoard v-else-if="tab === 'birthday'" />
 
   <div v-else-if="tab === 'settings'" class="glass pad">
-      <h3 class="sec-title">班级信息</h3>
-      <div class="row">
-        <input v-model="clsNameDraft" class="ginput" style="flex: 1" placeholder="班级名称" maxlength="20" />
-        <input v-model="clsGradeDraft" class="ginput" style="width: 120px" placeholder="年级" maxlength="10" />
-        <button class="gbtn primary" @click="saveClassInfo">保存</button>
+    <div class="set-layout">
+      <nav class="set-nav">
+        <button
+          v-for="g in SETTING_GROUPS"
+          :key="g.key"
+          :class="{ on: settingGroup === g.key }"
+          @click="settingGroup = g.key"
+        >
+          <Icon :name="g.icon" :size="14" />
+          {{ g.label }}
+        </button>
+      </nav>
+      <div class="set-content">
+        <template v-if="settingGroup === 'basic'">
+          <section class="set-card">
+            <h3 class="set-title">班级信息</h3>
+            <p class="set-desc">班级名称与年级，保存后全站同步</p>
+            <div class="row">
+              <input v-model="clsNameDraft" class="ginput" style="flex: 1" placeholder="班级名称" maxlength="20" />
+              <input v-model="clsGradeDraft" class="ginput" style="width: 120px" placeholder="年级" maxlength="10" />
+              <button class="gbtn primary" @click="saveClassInfo">保存</button>
+            </div>
+          </section>
+
+          <section class="set-card">
+            <h3 class="set-title">快捷短语</h3>
+            <p class="set-desc">一行一条，消息板块一键发送使用</p>
+            <textarea v-model="quickPhrasesText" class="gtextarea" style="width: 100%" rows="4" placeholder="作业收齐了&#10;请求老师来教室&#10;一切正常"></textarea>
+            <button class="gbtn" style="margin-top: 10px" @click="saveQuickPhrases">保存快捷短语</button>
+          </section>
+
+          <section class="set-card">
+            <h3 class="set-title">作业科目</h3>
+            <p class="set-desc">顿号/逗号分隔，作业登记的科目列表</p>
+            <textarea v-model="subjectsText" class="gtextarea" style="width: 100%" rows="3"></textarea>
+            <button class="gbtn primary" style="margin-top: 10px" @click="saveSubjects">保存科目</button>
+          </section>
+        </template>
+
+        <template v-else-if="settingGroup === 'member'">
+          <section class="set-card">
+            <h3 class="set-title">学生密码</h3>
+            <p class="set-desc">教室一体机登记用</p>
+            <div class="row">
+              <input
+                v-model="stuPass"
+                class="ginput"
+                style="flex: 1"
+                type="password"
+                placeholder="至少 4 位"
+                autocomplete="new-password"
+              />
+              <button class="gbtn primary" @click="saveStuPass">保存</button>
+            </div>
+            <button class="gmini danger" style="margin-top: 8px" @click="clearStuPass">清除学生密码</button>
+          </section>
+
+          <section class="set-card">
+            <h3 class="set-title">协作教师</h3>
+            <p class="set-desc">协作教师与本班班主任权限相同，都可编辑考勤、作业与消息</p>
+            <div class="acct-list">
+              <div v-for="t in store.teachers" :key="t.id" class="acct-row">
+                <b>{{ t.name }}</b>
+                <span class="role-tag">{{ t.is_owner ? '班主任' : '协作教师' }}</span>
+                <button v-if="!t.is_owner" class="gmini danger" @click="removeTeacher(t)">移除</button>
+              </div>
+            </div>
+            <div class="row" style="margin-top: 10px">
+              <select v-model.number="addTeacherId" class="gselect" style="flex: 1">
+                <option :value="null" disabled>{{ availableTeachers.length ? '选择要添加的教师' : '暂无可添加的教师账号' }}</option>
+                <option v-for="t in availableTeachers" :key="t.id" :value="t.id">{{ t.name }}</option>
+              </select>
+              <button class="gbtn" :disabled="!addTeacherId" @click="addTeacher">添加</button>
+            </div>
+            <p v-if="!availableTeachers.length" class="foot-note" style="margin: 6px 0 0">
+              {{ isAdmin ? '没有已存在但未加入本班的教师账号，可在下方直接新建（自动加入本班）。' : '没有可添加的教师账号：请让管理员创建教师账号（管理 → 邀请码 生成邀请码，教师自行激活），激活后即可在此添加。' }}
+            </p>
+            <template v-if="isAdmin">
+              <div class="row" style="margin-top: 8px; align-items: center">
+                <input v-model="newTeacherName" class="ginput" placeholder="新教师姓名" maxlength="20" style="flex: 1" />
+                <input v-model="newTeacherPass" class="ginput" placeholder="初始密码" maxlength="30" style="width: 110px" />
+                <button class="gbtn" :disabled="!newTeacherName.trim() || newTeacherPass.length < 4" @click="createAndAddTeacher">
+                  新建并加入本班
+                </button>
+              </div>
+            </template>
+          </section>
+        </template>
+
+        <template v-else-if="settingGroup === 'board'">
+          <section class="set-card">
+            <h3 class="set-title">天气城市</h3>
+            <p class="set-desc">设置后大板会在出勤卡上方显示天气与气象预警；不设置则不显示。内置数据来自小米天气（含官方预警，免 Key）</p>
+            <div v-if="weatherCfg" class="row" style="align-items: center">
+              <span class="ok-text">已设置：{{ weatherCfg.label || weatherCfg.city || weatherCfg.name }}</span>
+              <button class="gmini danger" :disabled="weatherSaving" @click="clearWeatherCity">清除</button>
+            </div>
+            <template v-else>
+              <div class="row" style="align-items: center">
+                <input v-model="weatherQuery" class="ginput" style="flex: 1" placeholder="输入城市名，如 杭州" maxlength="30" @keyup.enter="searchWeatherCity" />
+                <button class="gbtn" :disabled="weatherSearching || !weatherQuery.trim()" @click="searchWeatherCity">
+                  {{ weatherSearching ? '搜索中…' : '搜索' }}
+                </button>
+              </div>
+              <div v-if="weatherResults.length" class="cat-grid" style="margin-top: 8px">
+                <button v-for="(r, i) in weatherResults" :key="i" class="gmini" :disabled="weatherSaving" @click="chooseWeatherCity(r)">
+                  {{ r.label || r.name }}
+                </button>
+              </div>
+            </template>
+
+            <h4 class="panel-title" style="margin-top: 16px">自定义接口（可选）</h4>
+            <p class="foot-note" style="margin: 0 0 8px">
+              留空即用内置小米天气＋预警（约每 10 分钟更新）。也可改填 Open-Meteo 等天气接口：支持
+              <code>{lat}</code> <code>{lon}</code> <code>{city}</code> 占位符，返回 Open-Meteo 或等效 JSON；
+              预警接口兼容中央气象台格式或 <code>{ alarms: [...] }</code>。自定义预警源不再按城市名过滤，请确保接口已按城市返回。
+            </p>
+            <label class="flabel">天气接口 URL</label>
+            <input v-model="weatherApiInput" class="ginput" style="width: 100%" placeholder="https://…（留空用内置小米天气）" maxlength="500" />
+            <label class="flabel" style="margin-top: 8px">预警接口 URL</label>
+            <input v-model="alarmApiInput" class="ginput" style="width: 100%" placeholder="https://…（留空用小米预警）" maxlength="500" />
+            <button class="gbtn primary" style="margin-top: 10px" :disabled="!weatherCfg || weatherApiSaving" @click="saveWeatherApis">
+              {{ weatherApiSaving ? '保存中…' : '保存接口设置' }}
+            </button>
+            <p v-if="!weatherCfg" class="foot-note" style="margin: 6px 0 0">请先设置天气城市后再保存接口。</p>
+          </section>
+
+          <section class="set-card">
+            <h3 class="set-title">每日寄语来源</h3>
+            <p class="set-desc">选择大板寄语卡的句子来源，下方只显示对应来源的设置</p>
+            <div class="gseg">
+              <button :class="{ on: quoteSource === 'builtin' }" @click="quoteSource = 'builtin'">内置句子</button>
+              <button :class="{ on: quoteSource === 'hitokoto' }" @click="quoteSource = 'hitokoto'">一言接口</button>
+            </div>
+
+            <!-- 内置句子：仅选中「内置句子」时显示 -->
+            <div v-if="quoteSource === 'builtin'" class="quote-panel">
+              <h4 class="panel-title">内置句子</h4>
+              <p class="foot-note" style="margin: 0 0 8px">自定义句子（句子 + 作者，最多 200 条、每句 ≤80 字；留空则恢复默认 28 条内置句子）。</p>
+              <div class="quote-lines">
+                <div v-for="(line, i) in quoteLines" :key="i" class="quote-line">
+                  <input v-model="line.text" class="ginput" placeholder="句子内容" maxlength="80" />
+                  <input v-model="line.author" class="ginput" placeholder="作者（可空）" maxlength="40" style="width: 130px" />
+                  <button class="gmini danger" title="删除这条" @click="removeQuoteLine(i)">×</button>
+                </div>
+                <button class="gmini" :disabled="quoteLines.length >= 200" @click="addQuoteLine">＋ 添加一条</button>
+              </div>
+              <div class="row" style="margin-top: 10px; align-items: center">
+                <span class="foot-note">切换周期：</span>
+                <select v-model.number="quoteRefresh" class="gselect" style="width: auto">
+                  <option v-for="opt in QUOTE_REFRESH_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 一言接口：仅选中「一言接口」时显示 -->
+            <div v-if="quoteSource === 'hitokoto'" class="quote-panel">
+              <h4 class="panel-title">一言接口</h4>
+              <p class="foot-note" style="margin: 0 0 8px">句子来自 hitokoto.cn，按分类与长度筛选。</p>
+              <p class="foot-note" style="margin: 0 0 6px">句子分类（可多选）：</p>
+              <div class="cat-grid">
+                <button
+                  v-for="cat in HITOKOTO_CATS"
+                  :key="cat.code"
+                  class="gmini"
+                  :class="{ on: quoteCats.includes(cat.code) }"
+                  @click="toggleQuoteCat(cat.code)"
+                >{{ cat.label }}</button>
+              </div>
+              <div class="row" style="margin-top: 10px; align-items: center">
+                <span class="foot-note">最大长度（10–100 字）：</span>
+                <input v-model.number="quoteMaxLength" class="ginput" type="number" min="10" max="100" style="width: 90px" />
+              </div>
+              <div class="row" style="margin-top: 10px; align-items: center">
+                <span class="foot-note">切换周期：</span>
+                <select v-model.number="quoteRefresh" class="gselect" style="width: auto">
+                  <option v-for="opt in QUOTE_REFRESH_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+              </div>
+            </div>
+
+            <button class="gbtn primary" style="margin-top: 12px" @click="saveQuoteConfig">保存寄语设置</button>
+          </section>
+        </template>
+
+        <template v-else-if="settingGroup === 'parent'">
+          <section class="set-card">
+            <h3 class="set-title">家长视图（脱敏链接）</h3>
+            <p class="set-desc">家长打开链接可查看脱敏后的今日作业/课程/出勤与本周汇总（学生姓名仅显示姓氏和拼音首字母），并可给老师留言。留言进入消息页的「家长留言」组，与班级消息相互独立；老师回复后家长刷新页面可见</p>
+            <div v-if="parentQr" class="parent-box">
+              <img :src="parentQr" alt="家长视图二维码" class="parent-qr" />
+              <div style="flex: 1; min-width: 0">
+                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px">
+                  <span class="foot-note" style="flex: none">班级码</span>
+                  <b class="code-big num">{{ classCode || '—' }}</b>
+                  <button v-if="classCode" class="gmini" @click="copyClassCode">复制</button>
+                  <button v-if="classCode" class="gmini danger" @click="resetClassCode">重置</button>
+                  <button v-else class="gmini" @click="genClassCodeOnly">生成班级码</button>
+                </div>
+                <input class="ginput" style="width: 100%" readonly :value="parentLink" @focus="($event.target as HTMLInputElement).select()" />
+                <div style="display: flex; gap: 8px; margin-top: 8px">
+                  <button class="gmini" @click="copyParentLink">复制链接</button>
+                  <button class="gmini danger" @click="genParentLink">重新生成链接（旧链接失效）</button>
+                </div>
+              </div>
+            </div>
+            <button v-else class="gbtn" @click="genParentLink">生成家长链接与二维码</button>
+          </section>
+
+          <section v-if="!isStudent" class="set-card">
+            <h3 class="set-title">修改我的密码</h3>
+            <p class="set-desc">只影响当前登录的账号</p>
+            <div class="row" style="flex-wrap: wrap">
+              <input v-model="oldPass" class="ginput" style="flex: 1; min-width: 120px" type="password" placeholder="原密码" autocomplete="current-password" />
+              <input v-model="newPass" class="ginput" style="flex: 1; min-width: 120px" type="password" placeholder="新密码（至少 4 位）" autocomplete="new-password" />
+              <input v-model="newPass2" class="ginput" style="flex: 1; min-width: 120px" type="password" placeholder="确认新密码" autocomplete="new-password" />
+              <button class="gbtn primary" @click="changeMyPassword">修改</button>
+            </div>
+          </section>
+        </template>
+
+        <template v-else-if="settingGroup === 'data'">
+          <section class="set-card">
+            <h3 class="set-title">数据备份与恢复</h3>
+            <p class="set-desc">备份包含本班全部名单、考勤、请假、作业、值日与日志；恢复会用备份内容覆盖当前班级数据，不可撤销</p>
+            <div class="row">
+              <button class="gbtn" @click="downloadBackup"><Icon name="download" :size="15" /> 下载备份 JSON</button>
+              <input ref="restoreInput" type="file" accept=".json" hidden @change="onRestoreFile" />
+              <button class="gbtn danger" @click="restoreInput?.click()"><Icon name="upload" :size="15" /> 从备份恢复…</button>
+            </div>
+          </section>
+        </template>
       </div>
-
-      <h3 class="sec-title" style="margin-top: 20px">学生密码（教室一体机登记用）</h3>
-      <div class="row">
-        <input
-          v-model="stuPass"
-          class="ginput"
-          style="flex: 1"
-          type="password"
-          placeholder="至少 4 位"
-          autocomplete="new-password"
-        />
-        <button class="gbtn primary" @click="saveStuPass">保存</button>
-      </div>
-      <button class="gmini danger" style="margin-top: 8px" @click="clearStuPass">清除学生密码</button>
-
-      <h3 class="sec-title" style="margin-top: 20px">协作教师</h3>
-      <p class="foot-note" style="margin: 0 0 8px">协作教师与本班班主任权限相同，都可编辑考勤、作业与消息。</p>
-      <div class="acct-list">
-        <div v-for="t in store.teachers" :key="t.id" class="acct-row">
-          <b>{{ t.name }}</b>
-          <span class="role-tag">{{ t.is_owner ? '班主任' : '协作教师' }}</span>
-          <button v-if="!t.is_owner" class="gmini danger" @click="removeTeacher(t)">移除</button>
-        </div>
-      </div>
-      <div class="row" style="margin-top: 10px">
-        <select v-model.number="addTeacherId" class="gselect" style="flex: 1">
-          <option :value="null" disabled>{{ availableTeachers.length ? '选择要添加的教师' : '暂无可添加的教师账号' }}</option>
-          <option v-for="t in availableTeachers" :key="t.id" :value="t.id">{{ t.name }}</option>
-        </select>
-        <button class="gbtn" :disabled="!addTeacherId" @click="addTeacher">添加</button>
-      </div>
-      <p v-if="!availableTeachers.length" class="foot-note" style="margin: 6px 0 0">
-        {{ isAdmin ? '没有已存在但未加入本班的教师账号，可在下方直接新建（自动加入本班）。' : '没有可添加的教师账号：请让管理员创建教师账号（管理 → 邀请码 生成邀请码，教师自行激活），激活后即可在此添加。' }}
-      </p>
-      <template v-if="isAdmin">
-        <div class="row" style="margin-top: 8px; align-items: center">
-          <input v-model="newTeacherName" class="ginput" placeholder="新教师姓名" maxlength="20" style="flex: 1" />
-          <input v-model="newTeacherPass" class="ginput" placeholder="初始密码" maxlength="30" style="width: 110px" />
-          <button class="gbtn" :disabled="!newTeacherName.trim() || newTeacherPass.length < 4" @click="createAndAddTeacher">
-            新建并加入本班
-          </button>
-        </div>
-      </template>
-
-      <h3 class="sec-title" style="margin-top: 20px">个性化</h3>
-      <p class="foot-note" style="margin: 0 0 8px">仅保存在本机浏览器，换设备不生效；修改后全站立即更新。</p>
-      <div class="personal-grid">
-        <label class="personal-item">
-          <span>图标风格</span>
-          <div class="gseg">
-            <button :class="{ on: personal.iconStyle === 'vivid' }" @click="personal.iconStyle = 'vivid'">鲜明</button>
-            <button :class="{ on: personal.iconStyle === 'soft' }" @click="personal.iconStyle = 'soft'">柔和</button>
-          </div>
-        </label>
-        <label class="personal-item">
-          <span>主题色</span>
-          <div class="gseg">
-            <button :class="{ on: personal.themeColor === 'ink' }" @click="personal.themeColor = 'ink'">墨黑</button>
-            <button :class="{ on: personal.themeColor === 'blue' }" @click="personal.themeColor = 'blue'">蓝</button>
-            <button :class="{ on: personal.themeColor === 'green' }" @click="personal.themeColor = 'green'">绿</button>
-            <button :class="{ on: personal.themeColor === 'coral' }" @click="personal.themeColor = 'coral'">珊瑚</button>
-          </div>
-        </label>
-        <label class="personal-item">
-          <span>时钟卡样式</span>
-          <div class="gseg">
-            <button :class="{ on: personal.heroStyle === 'ink' }" @click="personal.heroStyle = 'ink'">深墨</button>
-            <button :class="{ on: personal.heroStyle === 'blue' }" @click="personal.heroStyle = 'blue'">蓝紫</button>
-            <button :class="{ on: personal.heroStyle === 'plain' }" @click="personal.heroStyle = 'plain'">素色</button>
-          </div>
-        </label>
-        <label class="personal-item">
-          <span>界面密度</span>
-          <div class="gseg">
-            <button :class="{ on: personal.density === 'comfortable' }" @click="personal.density = 'comfortable'">标准</button>
-            <button :class="{ on: personal.density === 'compact' }" @click="personal.density = 'compact'">紧凑</button>
-          </div>
-        </label>
-      </div>
-
-      <div class="bg-setting">
-        <span class="bg-label">背景图片（上传后本机保存，自动压缩）</span>
-        <div class="row" style="align-items: center">
-          <input ref="bgFile" type="file" accept="image/*" class="ginput" style="flex: 1" @change="onBgPick" />
-          <button v-if="personal.bgImage" class="gmini danger" @click="clearBg">恢复默认</button>
-        </div>
-        <div v-if="personal.bgImage" class="bg-preview" :style="{ backgroundImage: `url(${personal.bgImage})` }"></div>
-        <label class="bg-slider">
-          <span>虚化程度 {{ personal.bgBlur }}px</span>
-          <input v-model.number="personal.bgBlur" type="range" min="0" max="20" step="1" />
-        </label>
-        <label class="bg-slider">
-          <span>暗化蒙版 {{ personal.bgDim }}%</span>
-          <input v-model.number="personal.bgDim" type="range" min="0" max="80" step="5" />
-        </label>
-      </div>
-
-      <h3 class="sec-title" style="margin-top: 20px">天气城市</h3>
-      <p class="foot-note" style="margin: 0 0 8px">设置后大板会在出勤卡上方显示天气与气象预警；不设置则不显示。内置数据来自小米天气（含官方预警，免 Key）。</p>
-      <div v-if="weatherCfg" class="row" style="align-items: center">
-        <span class="ok-text">已设置：{{ weatherCfg.label || weatherCfg.city || weatherCfg.name }}</span>
-        <button class="gmini danger" :disabled="weatherSaving" @click="clearWeatherCity">清除</button>
-      </div>
-      <template v-else>
-        <div class="row" style="align-items: center">
-          <input v-model="weatherQuery" class="ginput" style="flex: 1" placeholder="输入城市名，如 杭州" maxlength="30" @keyup.enter="searchWeatherCity" />
-          <button class="gbtn" :disabled="weatherSearching || !weatherQuery.trim()" @click="searchWeatherCity">
-            {{ weatherSearching ? '搜索中…' : '搜索' }}
-          </button>
-        </div>
-        <div v-if="weatherResults.length" class="cat-grid" style="margin-top: 8px">
-          <button v-for="(r, i) in weatherResults" :key="i" class="gmini" :disabled="weatherSaving" @click="chooseWeatherCity(r)">
-            {{ r.label || r.name }}
-          </button>
-        </div>
-      </template>
-
-      <h4 class="panel-title" style="margin-top: 16px">自定义接口（可选）</h4>
-      <p class="foot-note" style="margin: 0 0 8px">
-        留空即用内置小米天气＋预警（约每 10 分钟更新）。也可改填 Open-Meteo 等天气接口：支持
-        <code>{lat}</code> <code>{lon}</code> <code>{city}</code> 占位符，返回 Open-Meteo 或等效 JSON；
-        预警接口兼容中央气象台格式或 <code>{ alarms: [...] }</code>。自定义预警源不再按城市名过滤，请确保接口已按城市返回。
-      </p>
-      <label class="flabel">天气接口 URL</label>
-      <input v-model="weatherApiInput" class="ginput" style="width: 100%" placeholder="https://…（留空用内置小米天气）" maxlength="500" />
-      <label class="flabel" style="margin-top: 8px">预警接口 URL</label>
-      <input v-model="alarmApiInput" class="ginput" style="width: 100%" placeholder="https://…（留空用小米预警）" maxlength="500" />
-      <button class="gbtn primary" style="margin-top: 10px" :disabled="!weatherCfg || weatherApiSaving" @click="saveWeatherApis">
-        {{ weatherApiSaving ? '保存中…' : '保存接口设置' }}
-      </button>
-      <p v-if="!weatherCfg" class="foot-note" style="margin: 6px 0 0">请先设置天气城市后再保存接口。</p>
-
-      <h3 class="sec-title" style="margin-top: 20px">每日寄语来源</h3>
-      <p class="foot-note" style="margin: 0 0 8px">选择大板寄语卡的句子来源，下方只显示对应来源的设置。</p>
-      <div class="gseg">
-        <button :class="{ on: quoteSource === 'builtin' }" @click="quoteSource = 'builtin'">内置句子</button>
-        <button :class="{ on: quoteSource === 'hitokoto' }" @click="quoteSource = 'hitokoto'">一言接口</button>
-      </div>
-
-      <!-- 内置句子：仅选中「内置句子」时显示 -->
-      <div v-if="quoteSource === 'builtin'" class="quote-panel">
-        <h4 class="panel-title">内置句子</h4>
-        <p class="foot-note" style="margin: 0 0 8px">自定义句子（句子 + 作者，最多 200 条、每句 ≤80 字；留空则恢复默认 28 条内置句子）。</p>
-        <div class="quote-lines">
-          <div v-for="(line, i) in quoteLines" :key="i" class="quote-line">
-            <input v-model="line.text" class="ginput" placeholder="句子内容" maxlength="80" />
-            <input v-model="line.author" class="ginput" placeholder="作者（可空）" maxlength="40" style="width: 130px" />
-            <button class="gmini danger" title="删除这条" @click="removeQuoteLine(i)">×</button>
-          </div>
-          <button class="gmini" :disabled="quoteLines.length >= 200" @click="addQuoteLine">＋ 添加一条</button>
-        </div>
-        <div class="row" style="margin-top: 10px; align-items: center">
-          <span class="foot-note">切换周期：</span>
-          <select v-model.number="quoteRefresh" class="gselect" style="width: auto">
-            <option v-for="opt in QUOTE_REFRESH_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- 一言接口：仅选中「一言接口」时显示 -->
-      <div v-if="quoteSource === 'hitokoto'" class="quote-panel">
-        <h4 class="panel-title">一言接口</h4>
-        <p class="foot-note" style="margin: 0 0 8px">句子来自 hitokoto.cn，按分类与长度筛选。</p>
-        <p class="foot-note" style="margin: 0 0 6px">句子分类（可多选）：</p>
-        <div class="cat-grid">
-          <button
-            v-for="cat in HITOKOTO_CATS"
-            :key="cat.code"
-            class="gmini"
-            :class="{ on: quoteCats.includes(cat.code) }"
-            @click="toggleQuoteCat(cat.code)"
-          >{{ cat.label }}</button>
-        </div>
-        <div class="row" style="margin-top: 10px; align-items: center">
-          <span class="foot-note">最大长度（10–100 字）：</span>
-          <input v-model.number="quoteMaxLength" class="ginput" type="number" min="10" max="100" style="width: 90px" />
-        </div>
-        <div class="row" style="margin-top: 10px; align-items: center">
-          <span class="foot-note">切换周期：</span>
-          <select v-model.number="quoteRefresh" class="gselect" style="width: auto">
-            <option v-for="opt in QUOTE_REFRESH_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-          </select>
-        </div>
-      </div>
-
-      <button class="gbtn primary" style="margin-top: 12px" @click="saveQuoteConfig">保存寄语设置</button>
-
-      <h3 class="sec-title" style="margin-top: 20px">家长视图（脱敏链接）</h3>
-      <p class="foot-note" style="margin: 0 0 8px">家长打开链接可查看脱敏后的今日作业/课程/出勤与本周汇总（学生姓名仅显示姓氏和拼音首字母），并可给老师留言。留言进入消息页的「家长留言」组，与班级消息相互独立；老师回复后家长刷新页面可见。</p>
-      <div v-if="parentQr" class="parent-box">
-        <img :src="parentQr" alt="家长视图二维码" class="parent-qr" />
-        <div style="flex: 1; min-width: 0">
-          <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px">
-            <span class="foot-note" style="flex: none">班级码</span>
-            <b class="code-big num">{{ classCode || '—' }}</b>
-            <button v-if="classCode" class="gmini" @click="copyClassCode">复制</button>
-            <button v-if="classCode" class="gmini danger" @click="resetClassCode">重置</button>
-            <button v-else class="gmini" @click="genClassCodeOnly">生成班级码</button>
-          </div>
-          <input class="ginput" style="width: 100%" readonly :value="parentLink" @focus="($event.target as HTMLInputElement).select()" />
-          <div style="display: flex; gap: 8px; margin-top: 8px">
-            <button class="gmini" @click="copyParentLink">复制链接</button>
-            <button class="gmini" @click="genParentLink">重新生成链接（旧链接失效）</button>
-          </div>
-        </div>
-      </div>
-      <button v-else class="gbtn" @click="genParentLink">生成家长链接与二维码</button>
-
-      <h3 class="sec-title" style="margin-top: 20px">快捷短语（一行一条，消息板块使用）</h3>
-      <textarea v-model="quickPhrasesText" class="gtextarea" style="width: 100%" rows="4" placeholder="作业收齐了&#10;请求老师来教室&#10;一切正常"></textarea>
-      <button class="gbtn" style="margin-top: 10px" @click="saveQuickPhrases">保存快捷短语</button>
-
-      <h3 class="sec-title" style="margin-top: 20px">作业科目（顿号/逗号分隔）</h3>
-      <textarea v-model="subjectsText" class="gtextarea" style="width: 100%" rows="3"></textarea>
-      <button class="gbtn primary" style="margin-top: 10px" @click="saveSubjects">保存科目</button>
-
-      <template v-if="!isStudent">
-        <h3 class="sec-title" style="margin-top: 20px">修改我的密码</h3>
-        <div class="row" style="flex-wrap: wrap">
-          <input v-model="oldPass" class="ginput" style="flex: 1; min-width: 120px" type="password" placeholder="原密码" autocomplete="current-password" />
-          <input v-model="newPass" class="ginput" style="flex: 1; min-width: 120px" type="password" placeholder="新密码（至少 4 位）" autocomplete="new-password" />
-          <input v-model="newPass2" class="ginput" style="flex: 1; min-width: 120px" type="password" placeholder="确认新密码" autocomplete="new-password" />
-          <button class="gbtn primary" @click="changeMyPassword">修改</button>
-        </div>
-      </template>
-
-      <h3 class="sec-title" style="margin-top: 20px">数据备份与恢复</h3>
-      <div class="row">
-        <button class="gbtn" @click="downloadBackup"><Icon name="download" :size="15" /> 下载备份 JSON</button>
-        <input ref="restoreInput" type="file" accept=".json" hidden @change="onRestoreFile" />
-        <button class="gbtn danger" @click="restoreInput?.click()"><Icon name="upload" :size="15" /> 从备份恢复…</button>
-      </div>
-      <p class="foot-note" style="margin: 8px 0 0">
-        备份包含本班全部名单、考勤、请假、作业、值日与日志；恢复会用备份内容覆盖当前班级数据，不可撤销。
-      </p>
     </div>
+  </div>
+
+  <PersonalizationBoard v-else-if="tab === 'personal'" />
 
     <!-- 校管理员：全校日志（不依赖班级） -->
     <div v-if="tab === 'audit' && isSchoolAdmin" class="glass pad">
@@ -1524,6 +1515,94 @@ useEscClose(showCreate, () => (showCreate.value = false))
   gap: 14px;
   flex-wrap: wrap;
 }
+/* 班级设置：组内导航 + 分组卡片 */
+.set-layout {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.set-nav {
+  width: 136px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 16px;
+}
+.set-nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: background 0.12s, color 0.12s;
+}
+.set-nav button:hover {
+  background: var(--field);
+  color: var(--text);
+}
+.set-nav button.on {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.set-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.set-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  padding: 14px 16px;
+}
+.set-title {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.set-desc {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+@media (max-width: 640px) {
+  .set-layout {
+    flex-direction: column;
+  }
+  .set-nav {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+  }
+  .set-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .set-nav button {
+    flex: none;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--field);
+  }
+}
 .cat-grid {
   display: flex;
   flex-wrap: wrap;
@@ -1541,57 +1620,6 @@ useEscClose(showCreate, () => (showCreate.value = false))
   font-size: 14px;
   font-weight: 700;
   color: var(--text);
-}
-.bg-setting {
-  margin-top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.bg-label {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--muted);
-}
-.bg-preview {
-  height: 90px;
-  border-radius: 10px;
-  background-size: cover;
-  background-position: center;
-  border: 1px solid var(--line);
-}
-.bg-slider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12.5px;
-  color: var(--text);
-}
-.bg-slider span {
-  flex: none;
-  width: 110px;
-}
-.bg-slider input[type='range'] {
-  flex: 1;
-  accent-color: var(--primary);
-}
-.personal-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px 18px;
-}
-.personal-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.personal-item > span {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--muted);
-}
-.personal-item .gseg {
-  align-self: flex-start;
 }
 .quote-lines {
   display: flex;
