@@ -30,11 +30,6 @@ const popStatus = ref<string | null>(null)
 
 const SLOTS = ['morning', 'noon', 'evening'] as const
 
-/** 当前操作的时段（早/中/晚切换）：默认按时钟推断 */
-const slot = ref<string>(
-  new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'noon' : 'evening',
-)
-
 /** 手机端保持原版三列格子 + 弹出面板标记（用户指定） */
 const mobileMq = matchMedia('(max-width: 860px)')
 const isMobile = ref(mobileMq.matches)
@@ -245,56 +240,45 @@ useEscClose(pop, () => (pop.value = null))
   </div>
 
   <div class="card tablecard">
-    <div v-if="!isMobile" class="slotbar">
-      <span class="slot-cap">时段</span>
-      <button
-        v-for="sl in SLOTS"
-        :key="sl"
-        :class="{ on: slot === sl }"
-        @click="slot = sl"
-      >
-        {{ SLOT_LABEL[sl] }}
-      </button>
-    </div>
-    <!-- 桌面端：时段切换 + 单行药丸快捷登记 -->
+    <!-- 桌面端：早/中/晚三列摊开，每格快捷药丸 + 醒目「更多」入口 -->
     <div v-if="!isMobile" class="table-scroll">
     <table class="roster">
       <thead>
         <tr>
           <th style="width: 32px">#</th>
           <th style="width: 92px">姓名</th>
-          <th>状态</th>
+          <th v-for="sl in SLOTS" :key="sl">{{ SLOT_LABEL[sl] }}</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="(s, i) in filtered" :key="s.id">
           <td class="idx">{{ i + 1 }}</td>
           <td class="name">{{ s.name }}</td>
-          <td>
-            <div class="cellwrap" @click="openPop(s.id, s.name, slot)">
+          <td v-for="sl in SLOTS" :key="sl">
+            <div class="cellwrap" @click="openPop(s.id, s.name, sl)">
               <button
                 v-for="st in ['present', 'late', 'leave']"
                 :key="st"
                 class="qbtn"
-                :class="[st, { on: cellOf(s.id, slot)?.status === st }]"
+                :class="[st, { on: cellOf(s.id, sl)?.status === st }]"
                 :title="STATUS_META[st].label"
-                :aria-label="`${s.name} ${SLOT_LABEL[slot]} ${STATUS_META[st].label}`"
-                @click.stop="quickMark(s.id, s.name, slot, st)"
+                :aria-label="`${s.name} ${SLOT_LABEL[sl]} ${STATUS_META[st].label}`"
+                @click.stop="quickMark(s.id, s.name, sl, st)"
               >
-                <Icon :name="STATUS_META[st].icon" :size="14" />
+                <Icon :name="STATUS_META[st].icon" :size="13" />
                 <span class="qlabel">{{ STATUS_META[st].label }}</span>
               </button>
               <span
-                v-if="cellOf(s.id, slot)"
+                v-if="cellOf(s.id, sl) && ['absent', 'violate'].includes(cellOf(s.id, sl)!.status)"
                 class="extra"
-                :class="cellOf(s.id, slot)!.status"
-                :title="`${STATUS_META[cellOf(s.id, slot)!.status].label}${cellOf(s.id, slot)!.note ? ' · ' + cellOf(s.id, slot)!.note : ''}`"
+                :class="cellOf(s.id, sl)!.status"
+                :title="`${STATUS_META[cellOf(s.id, sl)!.status].label}${cellOf(s.id, sl)!.note ? ' · ' + cellOf(s.id, sl)!.note : ''}`"
               >
-                <Icon :name="STATUS_META[cellOf(s.id, slot)!.status].icon" :size="14" />
-                <span class="qlabel">{{ STATUS_META[cellOf(s.id, slot)!.status].label }}</span>
+                <Icon :name="STATUS_META[cellOf(s.id, sl)!.status].icon" :size="13" />
               </span>
-              <button class="more" title="旷课 / 违纪 / 备注" aria-label="打开完整标记面板" @click.stop="openPop(s.id, s.name, slot)">
-                <Icon name="more" :size="15" />
+              <button class="more" title="旷课 / 违纪 / 备注" aria-label="打开完整标记面板" @click.stop="openPop(s.id, s.name, sl)">
+                <Icon name="more" :size="14" />
+                <span class="qlabel">更多</span>
               </button>
             </div>
           </td>
@@ -336,7 +320,7 @@ useEscClose(pop, () => (pop.value = null))
     </div>
   </div>
   <p class="foot-note">
-    桌面端：点「出勤 / 迟到 / 请假」直接登记（再点一次同状态清除），「⋯」打开面板登记旷课、违纪并写备注。手机端：点对应时段格子弹出面板标记。
+    点「出勤 / 迟到 / 请假」直接登记，再点一次同状态即清除；「更多」打开面板登记旷课、违纪并写备注。手机端点格子弹出面板标记。
   </p>
 
   <!-- 标记面板 -->
@@ -571,51 +555,23 @@ input[type='search'] {
   font-weight: 600;
   font-size: 13.5px;
 }
-/* 时段切换（早/中/晚）：参考设计的单行药丸布局配套 */
-.slotbar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 10px 0;
-}
-.slot-cap {
-  font-size: 12px;
-  color: var(--faint);
-  margin-right: 2px;
-}
-.slotbar button {
-  padding: 6px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--field);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-  cursor: pointer;
-  transition: 0.12s;
-}
-.slotbar button.on {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--on-primary);
-}
 /* 每格快捷药丸：出勤 / 迟到 / 请假，直接点击登记 */
 .cellwrap {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   cursor: pointer;
   min-height: 32px;
 }
 .qbtn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
+  gap: 4px;
+  padding: 4px 9px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--field);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--faint);
   cursor: pointer;
@@ -644,34 +600,34 @@ input[type='search'] {
   border-color: var(--leave);
   color: var(--leave);
 }
-/* 「⋯」：打开完整面板（旷课 / 违纪 / 备注） */
+/* 「更多」：打开完整面板（旷课 / 违纪 / 备注）——实色按钮保证可见 */
 .more {
-  width: 30px;
-  height: 28px;
-  border-radius: 999px;
-  border: 1px dashed var(--line);
-  background: none;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 0;
-  color: var(--faint);
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--muted);
+  background: var(--panel-strong);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
   cursor: pointer;
   transition: 0.12s;
+  white-space: nowrap;
 }
 .more:hover {
-  color: var(--muted);
-  border-color: var(--muted);
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
 }
-/* 面板登记的状态（含快捷三态在手机端的展示）：状态药丸 */
+/* 旷课 / 违纪：面板登记后以状态药丸提示 */
 .extra {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
+  justify-content: center;
+  padding: 4px 8px;
   border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 600;
   border: 1px solid transparent;
   white-space: nowrap;
 }
@@ -699,14 +655,6 @@ input[type='search'] {
   background: var(--violate-bg);
   border-color: var(--violate);
   color: var(--violate);
-}
-/* 桌面端：快捷三态由药丸高亮表达，不重复显示状态药丸 */
-@media (min-width: 861px) {
-  .extra.present,
-  .extra.late,
-  .extra.leave {
-    display: none;
-  }
 }
 /* 手机端（原版三列格子）：点格子弹出面板标记 */
 .cell {

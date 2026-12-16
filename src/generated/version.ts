@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.206"
-export const BUILD_AT = "2026-12-16T19:29:28.080+08:00"
+export const APP_VERSION = "1.0.0.208"
+export const BUILD_AT = "2026-12-16T19:51:05.056+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-16",
+    "version": "1.0.0.208",
+    "items": [
+      {
+        "tag": "优化",
+        "text": "出勤页桌面端撤掉时段切换器，恢复早/中/晚三列摊开（每格保留快捷药丸），「更多」按钮改为醒目实色样式。"
+      }
+    ]
+  },
   {
     "date": "2026-12-16",
     "version": "1.0.0.206",
