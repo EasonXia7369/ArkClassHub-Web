@@ -109,12 +109,12 @@ async function mark(status: string) {
   if (!pop.value) return
   popStatus.value = status
   // 出勤（清格）直接落库，其余等备注确认？——与旧版一致：点选即保存
-  await saveEntry(status, popNote.value)
+  await saveEntry(pop.value, status, popNote.value)
 }
 
 async function saveNote() {
   if (!pop.value || !popStatus.value) return
-  await saveEntry(popStatus.value, popNote.value)
+  await saveEntry(pop.value, popStatus.value, popNote.value)
   pop.value = null
 }
 
@@ -148,13 +148,13 @@ async function clearCell() {
   }
 }
 
-async function saveEntry(status: string, note: string) {
-  if (!pop.value) return
+async function saveEntry(t: { sid: number; name: string; slot: string }, status: string, note: string) {
   const cid = props.classId
   const d = day.value
-  const { sid, slot, name } = pop.value
+  const { sid, slot, name } = t
   // 记录旧值：撤销时原样写回；此前没有记录就用 present（服务端会把该格删掉）
   const prev = records.value.get(`${sid}|${slot}`)
+  if (status === 'present' && !prev) return // 本来就是空白格（出勤），无变化
   await put(`/api/classes/${cid}/attendance`, {
     day: d,
     actor_student_id: identity.studentId ?? undefined,
@@ -185,6 +185,16 @@ async function saveEntry(status: string, note: string) {
         ],
       }),
   })
+}
+
+/** 快捷登记：出勤/迟到/请假直接点按钮落库；再点一次同状态 = 清除本格 */
+async function quickMark(sid: number, name: string, slot: string, status: string) {
+  const cur = records.value.get(`${sid}|${slot}`)
+  if (cur && cur.status === status) {
+    await saveEntry({ sid, name, slot }, 'present', cur.note)
+    return
+  }
+  await saveEntry({ sid, name, slot }, status, cur?.note ?? '')
 }
 
 useEscClose(pop, () => (pop.value = null))
@@ -239,18 +249,27 @@ useEscClose(pop, () => (pop.value = null))
           <td class="idx">{{ i + 1 }}</td>
           <td class="name">{{ s.name }}</td>
           <td v-for="slot in SLOTS" :key="slot">
-            <button
-              class="cell"
-              :class="cellOf(s.id, slot)?.status"
-              :title="cellOf(s.id, slot)?.note || ''"
-              @click="openPop(s.id, s.name, slot)"
-            >
-              <Icon
-                v-if="cellOf(s.id, slot)"
-                :name="STATUS_META[cellOf(s.id, slot)!.status]?.icon ?? 'check'"
-                :size="15"
-              />
-            </button>
+            <div class="cellwrap" @click="openPop(s.id, s.name, slot)">
+              <button
+                v-for="st in ['present', 'late', 'leave']"
+                :key="st"
+                class="qbtn"
+                :class="[st, { on: cellOf(s.id, slot)?.status === st }]"
+                :title="STATUS_META[st].label"
+                :aria-label="`${s.name} ${SLOT_LABEL[slot]} ${STATUS_META[st].label}`"
+                @click.stop="quickMark(s.id, s.name, slot, st)"
+              >
+                <Icon :name="STATUS_META[st].icon" :size="14" />
+              </button>
+              <span
+                v-if="cellOf(s.id, slot) && !['present', 'late', 'leave'].includes(cellOf(s.id, slot)!.status)"
+                class="extra"
+                :class="cellOf(s.id, slot)!.status"
+                :title="`${STATUS_META[cellOf(s.id, slot)!.status].label}${cellOf(s.id, slot)!.note ? ' · ' + cellOf(s.id, slot)!.note : ''}`"
+              >
+                <Icon :name="STATUS_META[cellOf(s.id, slot)!.status].icon" :size="14" />
+              </span>
+            </div>
           </td>
         </tr>
       </tbody>
@@ -258,7 +277,7 @@ useEscClose(pop, () => (pop.value = null))
     </div>
   </div>
   <p class="foot-note">
-    点格子标记：空白格＝出勤，其余按图标区分请假、迟到、旷课、违纪；标记后可顺手写备注。
+    每格可直接点「出勤 / 迟到 / 请假」，再点一次同状态即清除；旷课、违纪与备注：点格子空白处（或异常图标）打开面板。
   </p>
 
   <!-- 标记面板 -->
@@ -493,46 +512,65 @@ input[type='search'] {
   font-weight: 600;
   font-size: 13.5px;
 }
-.cell {
-  width: 42px;
-  height: 30px;
+/* 每格三个快捷按钮：出勤 / 迟到 / 请假，直接点击登记 */
+.cellwrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.qbtn {
+  width: 30px;
+  height: 28px;
   border-radius: 8px;
   border: 1px solid var(--line);
   background: var(--field);
-  cursor: pointer;
-  transition: 0.12s;
-  /* 图标居中：原来用文本符号靠 line-height 对齐，换矢量图标后要显式居中 */
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
+  color: var(--faint);
+  cursor: pointer;
+  transition: 0.12s;
+}
+.qbtn:active {
+  transform: scale(0.92);
+}
+.qbtn:hover {
+  border-color: var(--muted);
   color: var(--muted);
 }
-.cell:active {
-  transform: scale(0.94);
-}
-.cell.leave {
-  background: var(--leave-bg);
-  border-color: var(--leave);
-  color: var(--leave);
-}
-/* 出勤原来靠「留空」表示，改图标后需要一个明确的绿勾状态 */
-.cell.present {
+.qbtn.on.present {
   background: var(--present-bg);
   border-color: var(--present);
   color: var(--present);
 }
-.cell.late {
+.qbtn.on.late {
   background: var(--late-bg);
   border-color: var(--late);
   color: var(--late);
 }
-.cell.absent {
+.qbtn.on.leave {
+  background: var(--leave-bg);
+  border-color: var(--leave);
+  color: var(--leave);
+}
+/* 旷课 / 违纪：经面板登记后在格子右侧显示异常图标 */
+.extra {
+  width: 30px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+}
+.extra.absent {
   background: var(--absent-bg);
   border-color: var(--absent);
   color: var(--absent);
 }
-.cell.violate {
+.extra.violate {
   background: var(--violate-bg);
   border-color: var(--violate);
   color: var(--violate);

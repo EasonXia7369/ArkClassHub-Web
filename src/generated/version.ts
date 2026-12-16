@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.188"
-export const BUILD_AT = "2026-12-16T10:59:04.437+08:00"
+export const APP_VERSION = "1.0.0.190"
+export const BUILD_AT = "2026-12-16T11:12:49.993+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-16",
+    "version": "1.0.0.190",
+    "items": [
+      {
+        "tag": "优化",
+        "text": "出勤页快捷登记：出勤、迟到、请假三个按钮直接铺在每格内一键登记（再点一次同状态即清除本格）；旷课、违纪与备注收进点击格子的弹层面板，交互后续单独优化。"
+      }
+    ]
+  },
   {
     "date": "2026-12-15",
     "version": "1.0.0.186",
