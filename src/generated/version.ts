@@ -1,6 +1,6 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
 export const APP_VERSION = "1.0.0.198"
-export const BUILD_AT = "2026-12-16T16:38:15.794+08:00"
+export const BUILD_AT = "2026-12-16T16:40:20.026+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
@@ -10,7 +10,7 @@ export const CHANGELOG: ChangeEntry[] = [
     "items": [
       {
         "tag": "优化",
-        "text": "管理页导航改版：桌面端顶部标签改为左侧竖排导航（Fluent NavigationView 形态，「班级 / 管理」分组标题，滚动吸附），不再出现标签药丸折行；手机端保持单行横滑胶囊不变。"
+        "text": "管理页桌面端顶部标签改为左侧竖排导航（按班级/管理分组），手机端保持横滑标签。"
       }
     ]
   },
@@ -20,7 +20,7 @@ export const CHANGELOG: ChangeEntry[] = [
     "items": [
       {
         "tag": "优化",
-        "text": "管理侧设置页延续分组卡片风格：AI 设置（状态 / 接口配置分卡）、账号（创建 / 列表 / 班级转让分卡）、邀请码（生成 / 记录分卡）、学校（创建 / 列表分卡）、本校修改日志与旧数据导入统一改为卡片分区，每张卡片带标题与一句说明。"
+        "text": "管理侧设置页（AI 设置、账号、邀请码、学校、日志、导入）统一改为分组卡片布局。"
       }
     ]
   },
@@ -30,7 +30,7 @@ export const CHANGELOG: ChangeEntry[] = [
     "items": [
       {
         "tag": "优化",
-        "text": "设置页整理：「班级设置」内部拆为五个分组（基本信息 / 成员与权限 / 大板展示 / 家长与安全 / 数据备份），桌面端左侧分组导航、手机端横滑 chips，每组卡片化（标题 + 一句说明 + 统一布局）；「个性化」独立为顶层设置页，并明确标注「仅本设备生效」。"
+        "text": "设置页整理：「班级设置」拆为五个分组卡片，「个性化」独立为顶层页（仅本设备生效）。"
       }
     ]
   },
@@ -40,7 +40,7 @@ export const CHANGELOG: ChangeEntry[] = [
     "items": [
       {
         "tag": "新增",
-        "text": "课表全面对齐真实作息：支持单双周（班级设置「学期开始日期」定基准，当周自动取对应课表）、节次上限放宽到 16、班级作息时间表（每节次起止时间，全周共用）；CSES 导入导出全量互通（按星期×周制整组导入、自动回填作息时间、导出带真实时间与单双周），课程横幅与家长视图按真实时间与当周课表展示。"
+        "text": "课表支持单双周与真实作息时间（节次上限放宽到 16），CSES 导入导出全量互通，课程横幅按真实时间展示。"
       }
     ]
   },
@@ -50,7 +50,7 @@ export const CHANGELOG: ChangeEntry[] = [
     "items": [
       {
         "tag": "优化",
-        "text": "出勤页快捷登记：出勤、迟到、请假三个按钮直接铺在每格内一键登记（再点一次同状态即清除本格）；旷课、违纪与备注收进点击格子的弹层面板，交互后续单独优化。"
+        "text": "出勤页支持一键登记：出勤、迟到、请假直接点格子即记，旷课、违纪收进弹层面板。"
       }
     ]
   },
