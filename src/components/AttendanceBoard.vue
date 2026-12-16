@@ -30,6 +30,11 @@ const popStatus = ref<string | null>(null)
 
 const SLOTS = ['morning', 'noon', 'evening'] as const
 
+/** 当前操作的时段（早/中/晚切换）：默认按时钟推断 */
+const slot = ref<string>(
+  new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'noon' : 'evening',
+)
+
 const activeStudents = computed(() => store.students.filter((s) => s.active))
 
 const surnameBar = computed(() => {
@@ -235,20 +240,31 @@ useEscClose(pop, () => (pop.value = null))
   </div>
 
   <div class="card tablecard">
+    <div class="slotbar">
+      <span class="slot-cap">时段</span>
+      <button
+        v-for="sl in SLOTS"
+        :key="sl"
+        :class="{ on: slot === sl }"
+        @click="slot = sl"
+      >
+        {{ SLOT_LABEL[sl] }}
+      </button>
+    </div>
     <div class="table-scroll">
     <table class="roster">
       <thead>
         <tr>
           <th style="width: 32px">#</th>
           <th style="width: 92px">姓名</th>
-          <th v-for="slot in SLOTS" :key="slot">{{ SLOT_LABEL[slot] }}</th>
+          <th>状态</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="(s, i) in filtered" :key="s.id">
           <td class="idx">{{ i + 1 }}</td>
           <td class="name">{{ s.name }}</td>
-          <td v-for="slot in SLOTS" :key="slot">
+          <td>
             <div class="cellwrap" @click="openPop(s.id, s.name, slot)">
               <button
                 v-for="st in ['present', 'late', 'leave']"
@@ -260,15 +276,20 @@ useEscClose(pop, () => (pop.value = null))
                 @click.stop="quickMark(s.id, s.name, slot, st)"
               >
                 <Icon :name="STATUS_META[st].icon" :size="14" />
+                <span class="qlabel">{{ STATUS_META[st].label }}</span>
               </button>
               <span
-                v-if="cellOf(s.id, slot) && !['present', 'late', 'leave'].includes(cellOf(s.id, slot)!.status)"
+                v-if="cellOf(s.id, slot)"
                 class="extra"
                 :class="cellOf(s.id, slot)!.status"
                 :title="`${STATUS_META[cellOf(s.id, slot)!.status].label}${cellOf(s.id, slot)!.note ? ' · ' + cellOf(s.id, slot)!.note : ''}`"
               >
                 <Icon :name="STATUS_META[cellOf(s.id, slot)!.status].icon" :size="14" />
+                <span class="qlabel">{{ STATUS_META[cellOf(s.id, slot)!.status].label }}</span>
               </span>
+              <button class="more" title="旷课 / 违纪 / 备注" aria-label="打开完整标记面板" @click.stop="openPop(s.id, s.name, slot)">
+                <Icon name="more" :size="15" />
+              </button>
             </div>
           </td>
         </tr>
@@ -277,7 +298,7 @@ useEscClose(pop, () => (pop.value = null))
     </div>
   </div>
   <p class="foot-note">
-    每格可直接点「出勤 / 迟到 / 请假」，再点一次同状态即清除；旷课、违纪与备注：点格子空白处（或异常图标）打开面板。
+    点「出勤 / 迟到 / 请假」直接登记，再点一次同状态即清除；「⋯」打开面板登记旷课、违纪并写备注。手机端点对应时段格子弹出面板标记。
   </p>
 
   <!-- 标记面板 -->
@@ -512,29 +533,59 @@ input[type='search'] {
   font-weight: 600;
   font-size: 13.5px;
 }
-/* 每格三个快捷按钮：出勤 / 迟到 / 请假，直接点击登记 */
-.cellwrap {
-  display: inline-flex;
+/* 时段切换（早/中/晚）：参考设计的单行药丸布局配套 */
+.slotbar {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  cursor: pointer;
+  gap: 6px;
+  padding: 10px 10px 0;
 }
-.qbtn {
-  width: 30px;
-  height: 28px;
-  border-radius: 8px;
+.slot-cap {
+  font-size: 12px;
+  color: var(--faint);
+  margin-right: 2px;
+}
+.slotbar button {
+  padding: 6px 16px;
+  border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--field);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  color: var(--faint);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
   cursor: pointer;
   transition: 0.12s;
 }
+.slotbar button.on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+/* 每格快捷药丸：出勤 / 迟到 / 请假，直接点击登记 */
+.cellwrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  min-height: 32px;
+}
+.qbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--faint);
+  cursor: pointer;
+  transition: 0.12s;
+  white-space: nowrap;
+}
 .qbtn:active {
-  transform: scale(0.92);
+  transform: scale(0.94);
 }
 .qbtn:hover {
   border-color: var(--muted);
@@ -555,15 +606,51 @@ input[type='search'] {
   border-color: var(--leave);
   color: var(--leave);
 }
-/* 旷课 / 违纪：经面板登记后在格子右侧显示异常图标 */
-.extra {
+/* 「⋯」：打开完整面板（旷课 / 违纪 / 备注） */
+.more {
   width: 30px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 999px;
+  border: 1px dashed var(--line);
+  background: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  color: var(--faint);
+  cursor: pointer;
+  transition: 0.12s;
+}
+.more:hover {
+  color: var(--muted);
+  border-color: var(--muted);
+}
+/* 面板登记的状态（含快捷三态在手机端的展示）：状态药丸 */
+.extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
   border: 1px solid transparent;
+  white-space: nowrap;
+}
+.extra.present {
+  background: var(--present-bg);
+  border-color: var(--present);
+  color: var(--present);
+}
+.extra.leave {
+  background: var(--leave-bg);
+  border-color: var(--leave);
+  color: var(--leave);
+}
+.extra.late {
+  background: var(--late-bg);
+  border-color: var(--late);
+  color: var(--late);
 }
 .extra.absent {
   background: var(--absent-bg);
@@ -574,6 +661,28 @@ input[type='search'] {
   background: var(--violate-bg);
   border-color: var(--violate);
   color: var(--violate);
+}
+/* 桌面端：快捷三态由药丸高亮表达，不重复显示状态药丸 */
+@media (min-width: 861px) {
+  .extra.present,
+  .extra.late,
+  .extra.leave {
+    display: none;
+  }
+}
+/* 手机端：改回弹出式——隐藏快捷药丸与更多钮，点格子弹出面板标记 */
+@media (max-width: 860px) {
+  .qbtn,
+  .more {
+    display: none;
+  }
+  .cellwrap {
+    justify-content: center;
+    width: 100%;
+  }
+  .slotbar {
+    padding: 10px 10px 8px;
+  }
 }
 .foot-note {
   color: var(--faint);

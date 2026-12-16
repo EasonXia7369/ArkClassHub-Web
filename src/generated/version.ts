@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.200"
-export const BUILD_AT = "2026-12-16T17:02:57.767+08:00"
+export const APP_VERSION = "1.0.0.202"
+export const BUILD_AT = "2026-12-16T18:07:45.476+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-16",
+    "version": "1.0.0.202",
+    "items": [
+      {
+        "tag": "优化",
+        "text": "出勤页改版：早/中/晚改时段切换，每生一行「出勤/迟到/请假」药丸快捷登记，新增「⋯」按钮打开面板登记旷课/违纪/备注（修复面板无法打开的问题）；手机端改回点格子弹出面板的标记方式。"
+      }
+    ]
+  },
   {
     "date": "2026-12-16",
     "version": "1.0.0.200",
