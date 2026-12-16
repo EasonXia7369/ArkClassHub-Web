@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.202"
-export const BUILD_AT = "2026-12-16T18:07:45.476+08:00"
+export const APP_VERSION = "1.0.0.204"
+export const BUILD_AT = "2026-12-16T18:33:25.424+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-16",
+    "version": "1.0.0.204",
+    "items": [
+      {
+        "tag": "优化",
+        "text": "出勤页手机端恢复最初版本的三列格子布局（点格子弹出面板标记），桌面端保留时段切换与药丸快捷登记。"
+      }
+    ]
+  },
   {
     "date": "2026-12-16",
     "version": "1.0.0.202",

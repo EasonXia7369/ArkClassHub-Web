@@ -35,6 +35,11 @@ const slot = ref<string>(
   new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'noon' : 'evening',
 )
 
+/** 手机端保持原版三列格子 + 弹出面板标记（用户指定） */
+const mobileMq = matchMedia('(max-width: 860px)')
+const isMobile = ref(mobileMq.matches)
+mobileMq.addEventListener('change', (e) => (isMobile.value = e.matches))
+
 const activeStudents = computed(() => store.students.filter((s) => s.active))
 
 const surnameBar = computed(() => {
@@ -240,7 +245,7 @@ useEscClose(pop, () => (pop.value = null))
   </div>
 
   <div class="card tablecard">
-    <div class="slotbar">
+    <div v-if="!isMobile" class="slotbar">
       <span class="slot-cap">时段</span>
       <button
         v-for="sl in SLOTS"
@@ -251,7 +256,8 @@ useEscClose(pop, () => (pop.value = null))
         {{ SLOT_LABEL[sl] }}
       </button>
     </div>
-    <div class="table-scroll">
+    <!-- 桌面端：时段切换 + 单行药丸快捷登记 -->
+    <div v-if="!isMobile" class="table-scroll">
     <table class="roster">
       <thead>
         <tr>
@@ -296,9 +302,41 @@ useEscClose(pop, () => (pop.value = null))
       </tbody>
     </table>
     </div>
+    <!-- 手机端：原版三列格子，点格子弹出面板标记 -->
+    <div v-else class="table-scroll">
+    <table class="roster">
+      <thead>
+        <tr>
+          <th style="width: 32px">#</th>
+          <th style="width: 72px">姓名</th>
+          <th v-for="sl in SLOTS" :key="sl">{{ SLOT_LABEL[sl] }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="(s, i) in filtered" :key="s.id">
+          <td class="idx">{{ i + 1 }}</td>
+          <td class="name">{{ s.name }}</td>
+          <td v-for="sl in SLOTS" :key="sl">
+            <button
+              class="cell"
+              :class="cellOf(s.id, sl)?.status"
+              :title="cellOf(s.id, sl)?.note || ''"
+              @click="openPop(s.id, s.name, sl)"
+            >
+              <Icon
+                v-if="cellOf(s.id, sl)"
+                :name="STATUS_META[cellOf(s.id, sl)!.status]?.icon ?? 'check'"
+                :size="15"
+              />
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
   </div>
   <p class="foot-note">
-    点「出勤 / 迟到 / 请假」直接登记，再点一次同状态即清除；「⋯」打开面板登记旷课、违纪并写备注。手机端点对应时段格子弹出面板标记。
+    桌面端：点「出勤 / 迟到 / 请假」直接登记（再点一次同状态清除），「⋯」打开面板登记旷课、违纪并写备注。手机端：点对应时段格子弹出面板标记。
   </p>
 
   <!-- 标记面板 -->
@@ -670,19 +708,48 @@ input[type='search'] {
     display: none;
   }
 }
-/* 手机端：改回弹出式——隐藏快捷药丸与更多钮，点格子弹出面板标记 */
-@media (max-width: 860px) {
-  .qbtn,
-  .more {
-    display: none;
-  }
-  .cellwrap {
-    justify-content: center;
-    width: 100%;
-  }
-  .slotbar {
-    padding: 10px 10px 8px;
-  }
+/* 手机端（原版三列格子）：点格子弹出面板标记 */
+.cell {
+  width: 42px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  cursor: pointer;
+  transition: 0.12s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--muted);
+}
+.cell:active {
+  transform: scale(0.94);
+}
+.cell.present {
+  background: var(--present-bg);
+  border-color: var(--present);
+  color: var(--present);
+}
+.cell.leave {
+  background: var(--leave-bg);
+  border-color: var(--leave);
+  color: var(--leave);
+}
+.cell.late {
+  background: var(--late-bg);
+  border-color: var(--late);
+  color: var(--late);
+}
+.cell.absent {
+  background: var(--absent-bg);
+  border-color: var(--absent);
+  color: var(--absent);
+}
+.cell.violate {
+  background: var(--violate-bg);
+  border-color: var(--violate);
+  color: var(--violate);
 }
 .foot-note {
   color: var(--faint);
