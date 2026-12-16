@@ -172,13 +172,21 @@ const tabs = computed<Array<{ key: Tab; label: string; icon: string }>>(() => {
   }
   return base
 })
+/** 侧边导航分组：班级维度 / 管理维度（桌面端竖排导航用） */
+const CLASS_TAB_KEYS: Tab[] = ['students', 'timetable', 'duty', 'birthday', 'settings', 'personal']
+const tabGroups = computed(() =>
+  [
+    { label: '班级', items: tabs.value.filter((t) => CLASS_TAB_KEYS.includes(t.key)) },
+    { label: '管理', items: tabs.value.filter((t) => !CLASS_TAB_KEYS.includes(t.key)) },
+  ].filter((g) => g.items.length),
+)
 const tab = ref<Tab>((route.query.tab as Tab) ?? 'students')
 
 // 手机端 tabs 横向滑动：切板块后把激活项滚进可视区
 function scrollTabIntoView() {
   nextTick(() => {
     document
-      .querySelector('.manage-tabs button.on')
+      .querySelector('.side-nav button.on')
       ?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
   })
 }
@@ -926,17 +934,22 @@ useEscClose(showCreate, () => (showCreate.value = false))
 </script>
 
 <template>
-  <div v-if="tabs.length" class="gseg manage-tabs">
-    <button
-      v-for="t in tabs"
-      :key="t.key"
-      :class="{ on: tab === t.key }"
-      @click="tab = t.key; initSettings()"
-    >
-      <Icon :name="t.icon" :size="14" />
-      {{ t.label }}
-    </button>
-  </div>
+  <div class="manage-layout">
+    <nav v-if="tabs.length" class="side-nav">
+      <template v-for="g in tabGroups" :key="g.label">
+        <div v-if="tabGroups.length > 1" class="nav-caption">{{ g.label }}</div>
+        <button
+          v-for="t in g.items"
+          :key="t.key"
+          :class="{ on: tab === t.key }"
+          @click="tab = t.key; initSettings()"
+        >
+          <Icon :name="t.icon" :size="15" />
+          {{ t.label }}
+        </button>
+      </template>
+    </nav>
+    <div class="manage-body">
 
   <!-- 无班级：班级维度内容显示创建引导；管理维度（学校/账号/年级汇总）正常可用 -->
   <div v-if="!store.current" class="glass pad empty-box">
@@ -1399,6 +1412,9 @@ useEscClose(showCreate, () => (showCreate.value = false))
       </div>
     </template>
 
+    </div>
+  </div>
+
   <!-- 创建班级弹窗 -->
   <Teleport to="body">
     <div v-if="showCreate" class="gbackdrop" @click.self="showCreate = false">
@@ -1424,30 +1440,94 @@ useEscClose(showCreate, () => (showCreate.value = false))
 .pad {
   padding: 16px 18px;
 }
-.manage-tabs {
-  margin-bottom: 12px;
-  flex-wrap: wrap;
+/* 桌面端：左侧竖排导航（分班级/管理两组），内容占右侧主区 */
+.manage-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
 }
-/* 手机端：单行横向滑动，省纵向空间 */
+.side-nav {
+  width: 148px;
+  flex: none;
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-caption {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 12px 12px 4px;
+}
+.side-nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: background 0.12s, color 0.12s;
+}
+.side-nav button:hover {
+  background: var(--field);
+  color: var(--text);
+}
+.side-nav button.on {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.manage-body {
+  flex: 1;
+  min-width: 0;
+}
+/* 手机端：导航收成单行横滑胶囊（保持原顶部形态） */
 @media (max-width: 860px) {
-  .manage-tabs {
-    flex-wrap: nowrap;
+  .manage-layout {
+    display: block;
+  }
+  .side-nav {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
+    margin-bottom: 12px;
+    padding: 2px;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 11px;
     max-width: 100%;
   }
-  .manage-tabs::-webkit-scrollbar {
+  .side-nav::-webkit-scrollbar {
     display: none;
   }
-  .manage-tabs button {
+  .nav-caption {
+    display: none;
+  }
+  .side-nav button {
     flex: none;
     white-space: nowrap;
+    padding: 6px 14px;
+    border-radius: 8px;
+    border-color: transparent;
   }
-}
-.manage-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+  .side-nav button.on {
+    background: var(--panel-strong);
+    color: var(--text);
+    border-color: transparent;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+  }
 }
 .row {
   display: flex;

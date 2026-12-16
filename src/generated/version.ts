@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.196"
-export const BUILD_AT = "2026-12-16T16:31:30.318+08:00"
+export const APP_VERSION = "1.0.0.198"
+export const BUILD_AT = "2026-12-16T16:38:15.794+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-16",
+    "version": "1.0.0.198",
+    "items": [
+      {
+        "tag": "优化",
+        "text": "管理页导航改版：桌面端顶部标签改为左侧竖排导航（Fluent NavigationView 形态，「班级 / 管理」分组标题，滚动吸附），不再出现标签药丸折行；手机端保持单行横滑胶囊不变。"
+      }
+    ]
+  },
   {
     "date": "2026-12-16",
     "version": "1.0.0.196",
