@@ -1479,6 +1479,27 @@ onMounted(() => {
 }
 /* 手机端：科目名+时间胶囊独占一行，操作按钮另起一行，避免互相挤压 */
 @media (max-width: 640px) {
+  /* 手机端：时钟/生日/寄语改为单列堆叠，避免三列挤压（时钟截断、寄语一字一行） */
+  .row1,
+  .row1.with-birthday {
+    grid-template-columns: 1fr;
+  }
+  .row1 .hero-card,
+  .row1 .glass {
+    min-width: 0;
+  }
+  /* 课程横幅：窄屏允许换行，右侧时间信息不与科目互相挤压 */
+  .lesson-banner {
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  .lesson-banner .lb-top {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .lesson-banner .lb-right {
+    margin-left: auto;
+  }
   .big-head {
     flex-wrap: wrap;
     align-items: flex-start;
