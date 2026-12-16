@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.198"
-export const BUILD_AT = "2026-12-16T16:40:20.026+08:00"
+export const APP_VERSION = "1.0.0.200"
+export const BUILD_AT = "2026-12-16T17:02:57.767+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-16",
+    "version": "1.0.0.200",
+    "items": [
+      {
+        "tag": "修复",
+        "text": "自定义背景下管理页左侧导航与内容区补上玻璃底板，不再直接浮在壁纸上。"
+      }
+    ]
+  },
   {
     "date": "2026-12-16",
     "version": "1.0.0.198",

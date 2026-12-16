@@ -1454,6 +1454,13 @@ useEscClose(showCreate, () => (showCreate.value = false))
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding: 8px;
+  background: var(--panel);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow), var(--glass-inset);
 }
 .nav-caption {
   font-size: 11.5px;
@@ -1489,11 +1496,27 @@ useEscClose(showCreate, () => (showCreate.value = false))
 .manage-body {
   flex: 1;
   min-width: 0;
+  padding: 14px 16px;
+  background: var(--panel);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow), var(--glass-inset);
 }
 /* 手机端：导航收成单行横滑胶囊（保持原顶部形态） */
 @media (max-width: 860px) {
   .manage-layout {
     display: block;
+  }
+  .manage-body {
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
   .side-nav {
     position: static;
@@ -1507,6 +1530,9 @@ useEscClose(showCreate, () => (showCreate.value = false))
     background: var(--field);
     border: 1px solid var(--line);
     border-radius: 11px;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     max-width: 100%;
   }
   .side-nav::-webkit-scrollbar {
