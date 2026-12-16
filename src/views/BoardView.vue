@@ -249,6 +249,98 @@ const slot = computed(() => {
 })
 const slotLabel = computed(() => ({ morning: '早', noon: '中', evening: '晚' })[slot.value])
 
+/* ---------- 课程横幅（ClassIsland 式通栏） ---------- */
+/** 作息推算：第 1 节 08:00 起、每节 40 分钟 + 10 分钟课间（与 CSES 导出口径一致） */
+const PERIOD_START_MIN = 8 * 60
+const PERIOD_LEN_MIN = 40
+const PERIOD_STEP_MIN = 50
+const periodStartSec = (p: number) => (PERIOD_START_MIN + (p - 1) * PERIOD_STEP_MIN) * 60
+const periodEndSec = (p: number) => periodStartSec(p) + PERIOD_LEN_MIN * 60
+const fmtMin = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+
+type LessonBannerState = {
+  kind: 'upcoming' | 'inClass' | 'break'
+  chip: string
+  title: string
+  teacher: string
+  right: string
+  /** 0~1；null 不显示进度条 */
+  progress: number | null
+  note: string
+}
+
+const lessonBanner = computed<LessonBannerState | null>(() => {
+  const list = periods.value
+    .filter((p) => p.subject.trim())
+    .slice()
+    .sort((a, b) => a.period - b.period)
+  if (!list.length) return null
+  const daySecs = now.value.diff(now.value.startOf('day'), 'second')
+  const first = list[0]
+  const last = list[list.length - 1]
+  // 放学后整条隐藏；当天无课也隐藏
+  if (daySecs >= periodEndSec(last.period)) return null
+  const total = list.length
+  const schoolEnd = fmtMin(PERIOD_START_MIN + (last.period - 1) * PERIOD_STEP_MIN + PERIOD_LEN_MIN)
+  const teacherOf = (p?: { teacher: string }) => (p?.teacher ?? '').trim()
+
+  // 放学前：即将上课（第一节前）
+  if (daySecs < periodStartSec(first.period)) {
+    const remainMin = Math.ceil((periodStartSec(first.period) - daySecs) / 60)
+    // 开课前 30 分钟起，进度条从 0 向 1 逼近
+    const progress = Math.min(1, Math.max(0, (daySecs - (periodStartSec(first.period) - 30 * 60)) / (30 * 60)))
+    return {
+      kind: 'upcoming',
+      chip: '即将上课',
+      title: `第一节 · ${first.subject}`,
+      teacher: teacherOf(first),
+      right: `${remainMin} 分钟后上课 · ${fmtMin(PERIOD_START_MIN)}`,
+      progress,
+      note: `今天共 ${total} 节课 · ${schoolEnd} 放学`,
+    }
+  }
+
+  const cur = list.find((p) => daySecs >= periodStartSec(p.period) && daySecs < periodEndSec(p.period))
+  const next = list.find((p) => periodStartSec(p.period) > daySecs)
+
+  // 上课中：当前课程 + 进度条 + 下节预告
+  if (cur) {
+    const remainMin = Math.ceil((periodEndSec(cur.period) - daySecs) / 60)
+    const progress = Math.min(1, Math.max(0, (daySecs - periodStartSec(cur.period)) / (PERIOD_LEN_MIN * 60)))
+    const nt = teacherOf(next)
+    return {
+      kind: 'inClass',
+      chip: `第 ${cur.period} 节`,
+      title: cur.subject,
+      teacher: teacherOf(cur),
+      right: `还剩 ${remainMin} 分钟 · ${fmtMin(periodEndSec(cur.period) / 60)} 下课`,
+      progress,
+      note: next
+        ? `下节 ${fmtMin(periodStartSec(next.period) / 60)} · ${next.subject}${nt ? ' · ' + nt : ''}`
+        : `今天最后一节课 · ${schoolEnd} 放学`,
+    }
+  }
+
+  // 课间：两节之间（间隔可能跨空节，不止 10 分钟）
+  if (next) {
+    const prev = [...list].reverse().find((p) => periodEndSec(p.period) <= daySecs)
+    const gapStart = prev ? periodEndSec(prev.period) : periodStartSec(first.period)
+    const gapLen = periodStartSec(next.period) - gapStart
+    const remainMin = Math.ceil((periodStartSec(next.period) - daySecs) / 60)
+    const nt = teacherOf(next)
+    return {
+      kind: 'break',
+      chip: '课间',
+      title: `下节 · ${next.subject}`,
+      teacher: nt,
+      right: `${remainMin} 分钟后上课 · ${fmtMin(periodStartSec(next.period) / 60)}`,
+      progress: gapLen > 0 ? Math.min(1, Math.max(0, (daySecs - gapStart) / gapLen)) : null,
+      note: `第 ${next.period} 节 · 今天共 ${total} 节课 · ${schoolEnd} 放学`,
+    }
+  }
+  return null
+})
+
 const activeStudents = computed(() => store.students.filter((s) => s.active))
 
 /** 当前时段概况：只统计当前时段的考勤，人名去重；请假/旷课不计实到，迟到算到勤 */
@@ -664,6 +756,20 @@ onMounted(() => {
 <template>
   <div class="board" :style="{ ...boardStyle, transformOrigin: 'top left' }">
     <div class="board-main">
+      <!-- 课程横幅（ClassIsland 式通栏）：上课中/课间/即将上课；放学后与无课日整条隐藏 -->
+      <div v-if="lessonBanner" class="lesson-banner" :class="'is-' + lessonBanner.kind">
+        <div class="lb-top">
+          <span class="lb-chip">{{ lessonBanner.chip }}</span>
+          <span class="lb-subject">{{ lessonBanner.title }}</span>
+          <span v-if="lessonBanner.teacher" class="lb-teacher">{{ lessonBanner.teacher }}</span>
+          <span class="lb-right num">{{ lessonBanner.right }}</span>
+        </div>
+        <div v-if="lessonBanner.progress !== null" class="lb-bar">
+          <i :style="{ width: Math.round(lessonBanner.progress * 100) + '%' }"></i>
+        </div>
+        <div class="lb-note">{{ lessonBanner.note }}</div>
+      </div>
+
       <!-- 第一行：时钟 | 生日卡（有寿星才显示）| 寄语（有生日时被压缩让位） -->
       <div class="row1" :class="{ 'with-birthday': birthdays.length }">
         <div class="hero-card clock-card">
@@ -1025,6 +1131,67 @@ onMounted(() => {
   gap: 16px;
   position: sticky;
   top: 16px;
+}
+
+/* 课程横幅（ClassIsland 式通栏） */
+.lesson-banner {
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  padding: 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lesson-banner .lb-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.lesson-banner .lb-chip {
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--primary-soft);
+  white-space: nowrap;
+}
+.lesson-banner .lb-subject {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lesson-banner .lb-teacher {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.lesson-banner .lb-right {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.lesson-banner .lb-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.lesson-banner .lb-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  transition: width 1s linear;
+}
+.lesson-banner .lb-note {
+  font-size: 12.5px;
+  color: var(--muted);
 }
 
 /* 时钟：页面主视觉 */
