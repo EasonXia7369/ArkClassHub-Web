@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.194"
-export const BUILD_AT = "2026-12-16T16:20:30.855+08:00"
+export const APP_VERSION = "1.0.0.196"
+export const BUILD_AT = "2026-12-16T16:31:30.318+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-16",
+    "version": "1.0.0.196",
+    "items": [
+      {
+        "tag": "优化",
+        "text": "管理侧设置页延续分组卡片风格：AI 设置（状态 / 接口配置分卡）、账号（创建 / 列表 / 班级转让分卡）、邀请码（生成 / 记录分卡）、学校（创建 / 列表分卡）、本校修改日志与旧数据导入统一改为卡片分区，每张卡片带标题与一句说明。"
+      }
+    ]
+  },
   {
     "date": "2026-12-16",
     "version": "1.0.0.194",

@@ -1193,62 +1193,71 @@ useEscClose(showCreate, () => (showCreate.value = false))
   <PersonalizationBoard v-else-if="tab === 'personal'" />
 
     <!-- 校管理员：全校日志（不依赖班级） -->
-    <div v-if="tab === 'audit' && isSchoolAdmin" class="glass pad">
-      <h3 class="sec-title">本校修改日志</h3>
-      <div class="acct-list">
-        <div v-for="l in schoolAudit" :key="l.id" class="acct-row">
-          <span class="foot-note num">{{ l.ts.slice(0, 16).replace('T', ' ') }}</span>
-          <b>{{ l.actor_name ?? (l.actor === 'student' ? '学生' : l.actor) }}</b>
-          <span v-if="l.class_name" class="foot-note">[{{ l.class_name }}]</span>
-          <span>{{ l.action }}</span>
-          <span class="foot-note" style="margin-left: auto; text-align: right">{{ l.detail }}</span>
+    <div v-if="tab === 'audit' && isSchoolAdmin" class="set-content">
+      <section class="set-card">
+        <h3 class="set-title">本校修改日志</h3>
+        <p class="set-desc">本校全部班级的操作记录（按时间倒序）</p>
+        <div class="acct-list">
+          <div v-for="l in schoolAudit" :key="l.id" class="acct-row">
+            <span class="foot-note num">{{ l.ts.slice(0, 16).replace('T', ' ') }}</span>
+            <b>{{ l.actor_name ?? (l.actor === 'student' ? '学生' : l.actor) }}</b>
+            <span v-if="l.class_name" class="foot-note">[{{ l.class_name }}]</span>
+            <span>{{ l.action }}</span>
+            <span class="foot-note" style="margin-left: auto; text-align: right">{{ l.detail }}</span>
+          </div>
+          <p v-if="!schoolAudit.length" class="foot-note" style="margin: 0">本校还没有操作记录</p>
         </div>
-        <p v-if="!schoolAudit.length" class="foot-note" style="margin: 0">本校还没有操作记录</p>
-      </div>
+      </section>
     </div>
     <AuditPanel v-else-if="tab === 'audit' && store.current" :class-id="store.current.id" />
 
     <!-- AI 设置（管理员） -->
-    <div v-else-if="tab === 'ai'" class="glass pad">
-      <h3 class="sec-title">AI 设置</h3>
-      <p class="foot-note" style="margin: 0 0 14px">
-        配置 OpenAI 兼容接口（DeepSeek / 通义 / Kimi / GLM / 本地 Ollama 均可）。配置保存在服务器数据库，优先于部署级配置；清空 Base URL 保存则清除自配渠道。未配置且平台支持 Workers AI 时，AI 功能自动回落到内置免费额度。
-      </p>
+    <div v-else-if="tab === 'ai'" class="set-content">
+      <section class="set-card">
+        <h3 class="set-title">当前状态</h3>
+        <p class="set-desc">渠道优先级：管理页配置 → 部署级配置 → Workers AI 内置免费额度</p>
+        <div class="ai-status-row" style="margin: 0">
+          <template v-if="aiCfg">
+            <span v-if="aiCfg.enabled" class="ok-text">
+              已启用 · 渠道：{{ aiCfg.source === 'db' ? '管理页配置' : aiCfg.source === 'env' ? '部署级配置' : 'Workers AI 内置' }}
+            </span>
+            <span v-else class="err">未启用（各 AI 入口已隐藏）</span>
+            <span v-if="aiCfg.workersAiAvailable" class="foot-note">· Workers AI 兜底可用</span>
+          </template>
+          <span v-else class="foot-note">加载中…</span>
+        </div>
+      </section>
 
-      <div v-if="aiCfg" class="ai-status-row">
-        <span class="foot-note">当前状态：</span>
-        <span v-if="aiCfg.enabled" class="ok-text">
-          已启用 · 渠道：{{ aiCfg.source === 'db' ? '管理页配置' : aiCfg.source === 'env' ? '部署级配置' : 'Workers AI 内置' }}
-        </span>
-        <span v-else class="err">未启用（各 AI 入口已隐藏）</span>
-        <span v-if="aiCfg.workersAiAvailable" class="foot-note">· Workers AI 兜底可用</span>
-      </div>
+      <section class="set-card">
+        <h3 class="set-title">接口配置</h3>
+        <p class="set-desc">配置 OpenAI 兼容接口（DeepSeek / 通义 / Kimi / GLM / 本地 Ollama 均可）；保存在服务器数据库，优先于部署级配置</p>
 
-      <label class="flabel">Base URL（OpenAI 兼容，如 https://api.deepseek.com/v1）</label>
-      <input v-model="aiBaseUrl" class="ginput" style="width: 100%" placeholder="https://api.deepseek.com/v1" />
+        <label class="flabel">Base URL（如 https://api.deepseek.com/v1）</label>
+        <input v-model="aiBaseUrl" class="ginput" style="width: 100%" placeholder="https://api.deepseek.com/v1" />
 
-      <label class="flabel">API Key {{ aiCfg?.custom?.keyMask ? '（已配置 ' + aiCfg.custom.keyMask + '，留空保持不变）' : '' }}</label>
-      <input
-        v-model="aiApiKey"
-        class="ginput"
-        style="width: 100%"
-        type="password"
-        :placeholder="aiCfg?.custom?.keyMask ? '留空保持已配置的 Key' : 'sk-...'"
-        autocomplete="new-password"
-      />
+        <label class="flabel">API Key {{ aiCfg?.custom?.keyMask ? '（已配置 ' + aiCfg.custom.keyMask + '，留空保持不变）' : '' }}</label>
+        <input
+          v-model="aiApiKey"
+          class="ginput"
+          style="width: 100%"
+          type="password"
+          :placeholder="aiCfg?.custom?.keyMask ? '留空保持已配置的 Key' : 'sk-...'"
+          autocomplete="new-password"
+        />
 
-      <label class="flabel">模型名（如 deepseek-chat / qwen-max / glm-4-flash）</label>
-      <input v-model="aiModel" class="ginput" style="width: 100%" placeholder="deepseek-chat" />
+        <label class="flabel">模型名（如 deepseek-chat / qwen-max / glm-4-flash）</label>
+        <input v-model="aiModel" class="ginput" style="width: 100%" placeholder="deepseek-chat" />
 
-      <div class="row" style="margin-top: 14px">
-        <button class="gmini" :disabled="aiTestBusy" @click="testAiConfig">{{ aiTestBusy ? '测试中…' : '测试连接' }}</button>
-        <button class="gbtn primary" :disabled="aiSaving" @click="saveAiConfig">{{ aiSaving ? '保存中…' : '保存配置' }}</button>
-      </div>
-      <p v-if="aiTestResult" :class="aiTestResult.ok ? 'ok-text' : 'err'" style="margin: 10px 0 0">
-        {{ aiTestResult.ok ? '✔ ' + aiTestResult.msg : '✘ ' + aiTestResult.msg }}
-      </p>
+        <div class="row" style="margin-top: 14px">
+          <button class="gmini" :disabled="aiTestBusy" @click="testAiConfig">{{ aiTestBusy ? '测试中…' : '测试连接' }}</button>
+          <button class="gbtn primary" :disabled="aiSaving" @click="saveAiConfig">{{ aiSaving ? '保存中…' : '保存配置' }}</button>
+        </div>
+        <p v-if="aiTestResult" :class="aiTestResult.ok ? 'ok-text' : 'err'" style="margin: 10px 0 0">
+          {{ aiTestResult.ok ? '✔ ' + aiTestResult.msg : '✘ ' + aiTestResult.msg }}
+        </p>
+      </section>
 
-      <p class="foot-note" style="margin-top: 16px">
+      <p class="foot-note" style="margin: 0">
         隐私口径：学生统计类数据发送给 AI 前一律脱敏姓名；仅「成绩智能导入」按设计发送成绩单原文（导入页有知情提示）。所有 AI 均为教师手动触发，无自动调用。
       </p>
     </div>
@@ -1256,21 +1265,21 @@ useEscClose(showCreate, () => (showCreate.value = false))
     <template v-if="tab === 'school'">
       <!-- 校管理员：本校一站式；平台超管：学校列表与创建 -->
       <SchoolAdminBoard v-if="isSchoolAdmin" />
-      <template v-else>
-        <div class="glass pad" style="margin-bottom: 14px">
-          <h3 class="sec-title">创建学校</h3>
-          <p class="foot-note" style="margin: 0 0 8px">
-            可同时创建首任校管理员；之后由校管理员自行建年级/班级/教师（见其登录后的「学校管理」）。
-          </p>
+      <div v-else class="set-content">
+        <section class="set-card">
+          <h3 class="set-title">创建学校</h3>
+          <p class="set-desc">可同时创建首任校管理员；之后由校管理员自行建年级/班级/教师（见其登录后的「学校管理」）</p>
           <div class="row" style="flex-wrap: wrap">
             <input v-model="newSchoolName" class="ginput" placeholder="学校名称" maxlength="30" style="flex: 1; min-width: 140px" />
             <input v-model="newSchoolAdminName" class="ginput" placeholder="校管理员姓名（可选）" maxlength="20" style="width: 170px" />
             <input v-model="newSchoolAdminPass" class="ginput" placeholder="校管理员密码（可选）" style="width: 170px" />
             <button class="gbtn primary" :disabled="!newSchoolName.trim()" @click="createSchool">创建</button>
           </div>
-        </div>
-        <div class="glass pad">
-          <h3 class="sec-title">学校列表</h3>
+        </section>
+
+        <section class="set-card">
+          <h3 class="set-title">学校列表</h3>
+          <p class="set-desc">全部已创建学校及规模概览</p>
           <div class="acct-list">
             <div v-for="s in schools" :key="s.id" class="acct-row">
               <b>{{ s.name }}</b>
@@ -1278,102 +1287,115 @@ useEscClose(showCreate, () => (showCreate.value = false))
             </div>
             <p v-if="!schools.length" class="foot-note" style="margin: 0">还没有学校</p>
           </div>
-        </div>
-      </template>
+        </section>
+      </div>
     </template>
 
     <GradeSummaryBoard v-if="tab === 'gradecmp'" />
 
     <template v-if="tab === 'accounts'">
-      <div class="glass pad">
-        <h3 class="sec-title">创建教师账号（密码直接告知老师）</h3>
-        <div class="acct-row" style="border: none">
-          <input v-model="newTName" class="ginput" style="flex: 1; min-width: 140px" placeholder="教师姓名，如：李老师" maxlength="20" />
-          <input v-model="newTPass" class="ginput" style="width: 160px" type="password" placeholder="初始密码" />
-          <button class="gbtn primary" @click="createTeacher">创建</button>
-        </div>
-        <h3 class="sec-title" style="margin-top: 16px">账号列表</h3>
-        <p class="foot-note" style="margin: 0 0 10px">重置密码后该账号所有会话立即下线，需要用新密码重新登录。</p>
-        <div class="acct-list">
-          <div v-for="u in adminUsers" :key="u.id" class="acct-row">
-            <b>{{ u.name }}</b>
-            <span class="role-tag">{{ u.role === 'admin' ? '管理员' : '教师' }}</span>
-            <span class="foot-note">{{ u.class_count }} 个班</span>
-            <button class="gmini" @click="resetTarget = u; resetPw = ''">重置密码</button>
+      <div class="set-content">
+        <section class="set-card">
+          <h3 class="set-title">创建教师账号</h3>
+          <p class="set-desc">密码直接告知老师，首次登录后可自行修改</p>
+          <div class="acct-row" style="border: none; padding: 0">
+            <input v-model="newTName" class="ginput" style="flex: 1; min-width: 140px" placeholder="教师姓名，如：李老师" maxlength="20" />
+            <input v-model="newTPass" class="ginput" style="width: 160px" type="password" placeholder="初始密码" />
+            <button class="gbtn primary" @click="createTeacher">创建</button>
           </div>
-        </div>
-        <div v-if="resetTarget" class="reset-box">
-          <span>为 <b>{{ resetTarget.name }}</b> 设置新密码：</span>
-          <input v-model="resetPw" class="ginput" style="width: 180px" type="password" placeholder="至少 4 位" />
-          <button class="gbtn primary" @click="resetPassword">确认重置</button>
-          <button class="gmini" @click="resetTarget = null">取消</button>
-        </div>
-      </div>
+        </section>
 
-      <div class="glass pad" style="margin-top: 12px">
-        <h3 class="sec-title">班级转让</h3>
-        <p class="foot-note" style="margin: 0 0 10px">把班级的班主任改另一位教师（原班主任失去该班管理权）。</p>
-        <div v-for="c in store.classes" :key="c.id" class="acct-row">
-          <b>{{ c.name }}</b>
-          <span class="foot-note">现任：{{ c.teacher_name }}</span>
-          <button class="gmini" @click="transferClass = { id: c.id, name: c.name }; transferTo = null">转让</button>
-        </div>
-        <div v-if="transferClass" class="reset-box">
-          <span>「{{ transferClass.name }}」转让给：</span>
-          <select v-model.number="transferTo" class="gselect" style="width: 160px">
-            <option :value="null" disabled>选择教师</option>
-            <option v-for="u in adminUsers.filter((x) => x.role === 'teacher')" :key="u.id" :value="u.id">
-              {{ u.name }}
-            </option>
-          </select>
-          <button class="gbtn primary" @click="doTransfer">确认转让</button>
-          <button class="gmini" @click="transferClass = null">取消</button>
-        </div>
+        <section class="set-card">
+          <h3 class="set-title">账号列表</h3>
+          <p class="set-desc">重置密码后该账号所有会话立即下线，需要用新密码重新登录</p>
+          <div class="acct-list">
+            <div v-for="u in adminUsers" :key="u.id" class="acct-row">
+              <b>{{ u.name }}</b>
+              <span class="role-tag">{{ u.role === 'admin' ? '管理员' : '教师' }}</span>
+              <span class="foot-note">{{ u.class_count }} 个班</span>
+              <button class="gmini" @click="resetTarget = u; resetPw = ''">重置密码</button>
+            </div>
+          </div>
+          <div v-if="resetTarget" class="reset-box">
+            <span>为 <b>{{ resetTarget.name }}</b> 设置新密码：</span>
+            <input v-model="resetPw" class="ginput" style="width: 180px" type="password" placeholder="至少 4 位" />
+            <button class="gbtn primary" @click="resetPassword">确认重置</button>
+            <button class="gmini" @click="resetTarget = null">取消</button>
+          </div>
+        </section>
+
+        <section class="set-card">
+          <h3 class="set-title">班级转让</h3>
+          <p class="set-desc">把班级的班主任改另一位教师（原班主任失去该班管理权）</p>
+          <div class="acct-list">
+            <div v-for="c in store.classes" :key="c.id" class="acct-row">
+              <b>{{ c.name }}</b>
+              <span class="foot-note">现任：{{ c.teacher_name }}</span>
+              <button class="gmini" @click="transferClass = { id: c.id, name: c.name }; transferTo = null">转让</button>
+            </div>
+          </div>
+          <div v-if="transferClass" class="reset-box">
+            <span>「{{ transferClass.name }}」转让给：</span>
+            <select v-model.number="transferTo" class="gselect" style="width: 160px">
+              <option :value="null" disabled>选择教师</option>
+              <option v-for="u in adminUsers.filter((x) => x.role === 'teacher')" :key="u.id" :value="u.id">
+                {{ u.name }}
+              </option>
+            </select>
+            <button class="gbtn primary" @click="doTransfer">确认转让</button>
+            <button class="gmini" @click="transferClass = null">取消</button>
+          </div>
+        </section>
       </div>
     </template>
 
     <template v-if="tab === 'invites'">
-      <div class="glass pad">
-        <h3 class="sec-title">生成邀请码（30 天有效）</h3>
-        <div class="row">
-          <select v-model="inviteRole" class="gselect">
-            <option value="teacher">教师（班主任）</option>
-            <option value="admin">管理员</option>
-          </select>
-          <button class="gbtn primary" @click="genInvite">生成</button>
-        </div>
-        <p v-if="createdInvite" class="ok-text" style="margin: 10px 0 0">
-          新邀请码：<b class="code">{{ createdInvite.code }}</b>
-        </p>
-      </div>
-      <div class="glass pad" style="margin-top: 12px">
-        <h3 class="sec-title">邀请码记录</h3>
-        <div class="inv-list">
-          <div v-for="i in invites" :key="i.code" class="inv-row">
-            <b class="code">{{ i.code }}</b>
-            <span>{{ i.role === 'teacher' ? '教师' : '管理员' }}</span>
-            <span
-              :class="i.used_at ? 'used' : new Date(i.expires_at) < new Date() ? 'used' : 'ok-text'"
-            >
-              {{ i.used_at ? `已使用（${i.used_by_name}）` : new Date(i.expires_at) < new Date() ? '已过期' : '可用' }}
-            </span>
-            <span class="foot-note">{{ i.expires_at.slice(0, 10) }}</span>
+      <div class="set-content">
+        <section class="set-card">
+          <h3 class="set-title">生成邀请码</h3>
+          <p class="set-desc">邀请码 30 天有效，激活后自动加入对应角色</p>
+          <div class="row">
+            <select v-model="inviteRole" class="gselect">
+              <option value="teacher">教师（班主任）</option>
+              <option value="admin">管理员</option>
+            </select>
+            <button class="gbtn primary" @click="genInvite">生成</button>
           </div>
-          <p v-if="!invites.length" class="empty">还没有生成过邀请码</p>
-        </div>
+          <p v-if="createdInvite" class="ok-text" style="margin: 10px 0 0">
+            新邀请码：<b class="code">{{ createdInvite.code }}</b>
+          </p>
+        </section>
+
+        <section class="set-card">
+          <h3 class="set-title">邀请码记录</h3>
+          <p class="set-desc">按生成时间排列，已使用/已过期的码不可再次激活</p>
+          <div class="inv-list">
+            <div v-for="i in invites" :key="i.code" class="inv-row">
+              <b class="code">{{ i.code }}</b>
+              <span>{{ i.role === 'teacher' ? '教师' : '管理员' }}</span>
+              <span
+                :class="i.used_at ? 'used' : new Date(i.expires_at) < new Date() ? 'used' : 'ok-text'"
+              >
+                {{ i.used_at ? `已使用（${i.used_by_name}）` : new Date(i.expires_at) < new Date() ? '已过期' : '可用' }}
+              </span>
+              <span class="foot-note">{{ i.expires_at.slice(0, 10) }}</span>
+            </div>
+            <p v-if="!invites.length" class="empty">还没有生成过邀请码</p>
+          </div>
+        </section>
       </div>
     </template>
 
     <template v-if="tab === 'import'">
-      <div class="glass pad">
-        <h3 class="sec-title">导入旧系统数据</h3>
-        <p class="foot-note" style="margin: 0 0 12px">
-          在浏览器打开项目里的 tools/export-legacy.html，输入旧系统的同步码导出 JSON，然后在这里导入。同一同步码只能导入一次。
-        </p>
-        <input ref="fileInput" type="file" accept=".json" hidden @change="onFile" />
-        <button class="gbtn" @click="fileInput?.click()">选择导出的 JSON 文件</button>
-        <p v-if="importResult" class="ok-text" style="margin: 10px 0 0">{{ importResult }}</p>
-        <p v-if="importError" class="err" style="margin: 10px 0 0">{{ importError }}</p>
+      <div class="set-content">
+        <section class="set-card">
+          <h3 class="set-title">导入旧系统数据</h3>
+          <p class="set-desc">在浏览器打开项目里的 tools/export-legacy.html，输入旧系统的同步码导出 JSON，然后在这里导入；同一同步码只能导入一次</p>
+          <input ref="fileInput" type="file" accept=".json" hidden @change="onFile" />
+          <button class="gbtn" @click="fileInput?.click()">选择导出的 JSON 文件</button>
+          <p v-if="importResult" class="ok-text" style="margin: 10px 0 0">{{ importResult }}</p>
+          <p v-if="importError" class="err" style="margin: 10px 0 0">{{ importError }}</p>
+        </section>
       </div>
     </template>
 
