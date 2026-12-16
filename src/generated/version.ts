@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.204"
-export const BUILD_AT = "2026-12-16T18:33:25.424+08:00"
+export const APP_VERSION = "1.0.0.206"
+export const BUILD_AT = "2026-12-16T19:29:28.080+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-16",
+    "version": "1.0.0.206",
+    "items": [
+      {
+        "tag": "新增",
+        "text": "平台超管新增「日志管理」页：可查看全域全部操作日志（含各校班级与全局），支持逐条删除与一键清空（两段式确认，删除立即生效不留痕）。"
+      }
+    ]
+  },
   {
     "date": "2026-12-16",
     "version": "1.0.0.204",

@@ -12,6 +12,7 @@ import StudentsManager from '@/components/StudentsManager.vue'
 import TimetableBoard from '@/components/TimetableBoard.vue'
 import DutyBoard from '@/components/DutyBoard.vue'
 import BirthdayBoard from '@/components/BirthdayBoard.vue'
+import GlobalAuditBoard from '@/components/GlobalAuditBoard.vue'
 import PersonalizationBoard from '@/components/PersonalizationBoard.vue'
 import AuditPanel from '@/components/AuditPanel.vue'
 import SchoolAdminBoard from '@/components/SchoolAdminBoard.vue'
@@ -164,6 +165,7 @@ const tabs = computed<Array<{ key: Tab; label: string; icon: string }>>(() => {
     base.push({ key: 'invites', label: '邀请码', icon: 'lock' })
     base.push({ key: 'ai', label: 'AI 设置', icon: 'settings' })
     base.push({ key: 'school', label: '学校', icon: 'board' })
+    base.push({ key: 'audit', label: '日志管理', icon: 'clock' })
     base.push({ key: 'gradecmp', label: '年级汇总', icon: 'board' })
     base.push({ key: 'import', label: '数据导入', icon: 'download' })
   } else if (gradesMine.value.length) {
@@ -1222,6 +1224,8 @@ useEscClose(showCreate, () => (showCreate.value = false))
         </div>
       </section>
     </div>
+    <!-- 平台超管：全域日志管理（可逐条删除 / 清空） -->
+    <GlobalAuditBoard v-else-if="tab === 'audit' && isPlatformAdmin" />
     <AuditPanel v-else-if="tab === 'audit' && store.current" :class-id="store.current.id" />
 
     <!-- AI 设置（管理员） -->
