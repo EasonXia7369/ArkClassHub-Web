@@ -125,10 +125,10 @@ onMounted(async () => {
       <div class="sec">
         <h3>更新记录</h3>
         <div class="changelog">
-          <div v-for="g in CHANGELOG" :key="g.date" class="entry">
+          <div v-for="(g, gi) in CHANGELOG" :key="gi" class="entry">
             <div class="head">
               <span class="date">{{ g.date }}</span>
-              <span class="ver">v{{ g.version }}</span>
+              <span v-if="g.version" class="ver">v{{ g.version }}</span>
             </div>
             <div class="items">
               <div v-for="it in g.items" :key="it.text" class="item">
