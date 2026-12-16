@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.190"
-export const BUILD_AT = "2026-12-16T11:12:49.993+08:00"
+export const APP_VERSION = "1.0.0.192"
+export const BUILD_AT = "2026-12-16T13:01:45.363+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-16",
+    "version": "1.0.0.192",
+    "items": [
+      {
+        "tag": "新增",
+        "text": "课表全面对齐真实作息：支持单双周（班级设置「学期开始日期」定基准，当周自动取对应课表）、节次上限放宽到 16、班级作息时间表（每节次起止时间，全周共用）；CSES 导入导出全量互通（按星期×周制整组导入、自动回填作息时间、导出带真实时间与单双周），课程横幅与家长视图按真实时间与当周课表展示。"
+      }
+    ]
+  },
   {
     "date": "2026-12-16",
     "version": "1.0.0.190",

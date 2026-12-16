@@ -250,12 +250,34 @@ const slot = computed(() => {
 const slotLabel = computed(() => ({ morning: '早', noon: '中', evening: '晚' })[slot.value])
 
 /* ---------- 课程横幅（ClassIsland 式通栏） ---------- */
-/** 作息推算：第 1 节 08:00 起、每节 40 分钟 + 10 分钟课间（与 CSES 导出口径一致） */
-const PERIOD_START_MIN = 8 * 60
-const PERIOD_LEN_MIN = 40
-const PERIOD_STEP_MIN = 50
-const periodStartSec = (p: number) => (PERIOD_START_MIN + (p - 1) * PERIOD_STEP_MIN) * 60
-const periodEndSec = (p: number) => periodStartSec(p) + PERIOD_LEN_MIN * 60
+/** 作息推算兜底：第 1 节 08:00 起、每节 40 分钟 + 10 分钟课间（与 CSES 导出口径一致） */
+const FALLBACK_START_MIN = 8 * 60
+const FALLBACK_LEN_MIN = 40
+const FALLBACK_STEP_MIN = 50
+/** 班级作息时间表（timetable_config.slots 按节次序号取用）；未配置的节次回落推算口径 */
+const ttCfg = computed<{ slots?: Array<{ start?: string; end?: string }>; term_start?: string }>(() => {
+  const raw = store.current?.timetable_config
+  if (typeof raw === 'string' && raw) {
+    try {
+      return JSON.parse(raw) ?? {}
+    } catch {
+      return {}
+    }
+  }
+  return {}
+})
+const periodSec = (p: number): { start: number; end: number } => {
+  const s = ttCfg.value.slots?.[p - 1]
+  const m1 = /^(\d{1,2}):(\d{2})/.exec(s?.start ?? '')
+  const m2 = /^(\d{1,2}):(\d{2})/.exec(s?.end ?? '')
+  if (m1 && m2) {
+    return { start: (+m1[1] * 60 + +m1[2]) * 60, end: (+m2[1] * 60 + +m2[2]) * 60 }
+  }
+  const start = (FALLBACK_START_MIN + (p - 1) * FALLBACK_STEP_MIN) * 60
+  return { start, end: start + FALLBACK_LEN_MIN * 60 }
+}
+const periodStartSec = (p: number) => periodSec(p).start
+const periodEndSec = (p: number) => periodSec(p).end
 const fmtMin = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
 type LessonBannerState = {
@@ -281,7 +303,7 @@ const lessonBanner = computed<LessonBannerState | null>(() => {
   // 放学后整条隐藏；当天无课也隐藏
   if (daySecs >= periodEndSec(last.period)) return null
   const total = list.length
-  const schoolEnd = fmtMin(PERIOD_START_MIN + (last.period - 1) * PERIOD_STEP_MIN + PERIOD_LEN_MIN)
+  const schoolEnd = fmtMin(periodEndSec(last.period) / 60)
   const teacherOf = (p?: { teacher: string }) => (p?.teacher ?? '').trim()
 
   // 放学前：即将上课（第一节前）
@@ -294,7 +316,7 @@ const lessonBanner = computed<LessonBannerState | null>(() => {
       chip: '即将上课',
       title: `第一节 · ${first.subject}`,
       teacher: teacherOf(first),
-      right: `${remainMin} 分钟后上课 · ${fmtMin(PERIOD_START_MIN)}`,
+      right: `${remainMin} 分钟后上课 · ${fmtMin(periodStartSec(first.period) / 60)}`,
       progress,
       note: `今天共 ${total} 节课 · ${schoolEnd} 放学`,
     }
@@ -306,7 +328,8 @@ const lessonBanner = computed<LessonBannerState | null>(() => {
   // 上课中：当前课程 + 进度条 + 下节预告
   if (cur) {
     const remainMin = Math.ceil((periodEndSec(cur.period) - daySecs) / 60)
-    const progress = Math.min(1, Math.max(0, (daySecs - periodStartSec(cur.period)) / (PERIOD_LEN_MIN * 60)))
+    const lenSec = Math.max(1, periodEndSec(cur.period) - periodStartSec(cur.period))
+    const progress = Math.min(1, Math.max(0, (daySecs - periodStartSec(cur.period)) / lenSec))
     const nt = teacherOf(next)
     return {
       kind: 'inClass',
