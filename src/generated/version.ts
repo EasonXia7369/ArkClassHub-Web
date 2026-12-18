@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.210"
-export const BUILD_AT = "2026-12-18T20:13:17.511+08:00"
+export const APP_VERSION = "1.0.0.212"
+export const BUILD_AT = "2026-12-18T20:24:51.486+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-18",
+    "version": "1.0.0.212",
+    "items": [
+      {
+        "tag": "新增",
+        "text": "每日寄语支持批量导入：粘贴多行文本一键加入句子库（每行一条，行内分号区分句子与作者），并附一键清空。"
+      }
+    ]
+  },
   {
     "date": "2026-12-18",
     "version": "1.0.0.210",

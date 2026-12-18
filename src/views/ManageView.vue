@@ -512,6 +512,32 @@ function addQuoteLine() {
 function removeQuoteLine(i: number) {
   quoteLines.value.splice(i, 1)
 }
+
+/* 批量导入：粘贴多行文本，每行一条；行内用分号（；或 ;）区分句子与作者 */
+const showQuoteImport = ref(false)
+const quoteImportText = ref('')
+const quoteImportCount = ref(0)
+function openQuoteImport() {
+  quoteImportText.value = ''
+  quoteImportCount.value = 0
+  showQuoteImport.value = true
+}
+function doQuoteImport() {
+  const parsed = quoteImportText.value
+    .split(/\r?\n/)
+    .map((raw) => raw.trim())
+    .filter(Boolean)
+    .map((raw) => {
+      const parts = raw.split(/[；;]/)
+      return { text: (parts[0] ?? '').trim(), author: (parts[1] ?? '').trim() }
+    })
+    .filter((x) => x.text)
+  if (!parsed.length) return
+  quoteLines.value.push(...parsed)
+  quoteImportCount.value = parsed.length
+  toast(`已导入 ${parsed.length} 条句子（记得点保存）`)
+  showQuoteImport.value = false
+}
 const quoteCats = ref<string[]>(['i', 'd'])
 const quoteMaxLength = ref(30)
 /** 一言切换周期（分钟），0 = 每天一条 */
@@ -1104,6 +1130,13 @@ useEscClose(showCreate, () => (showCreate.value = false))
                   <button class="gmini danger" title="删除这条" @click="removeQuoteLine(i)">×</button>
                 </div>
                 <button class="gmini" @click="addQuoteLine">＋ 添加一条</button>
+                <button class="gmini" @click="openQuoteImport">⇪ 批量导入</button>
+                <button
+                  v-if="quoteLines.length"
+                  class="gmini danger"
+                  title="清空全部自定义句子"
+                  @click="quoteLines = []"
+                >清空</button>
               </div>
               <div class="row" style="margin-top: 10px; align-items: center">
                 <span class="foot-note">切换周期：</span>
@@ -1141,6 +1174,29 @@ useEscClose(showCreate, () => (showCreate.value = false))
 
             <button class="gbtn primary" style="margin-top: 12px" @click="saveQuoteConfig">保存寄语设置</button>
           </section>
+
+          <!-- 寄语批量导入弹层 -->
+          <Teleport to="body">
+            <div v-if="showQuoteImport" class="gbackdrop" @click.self="showQuoteImport = false">
+              <div class="gpop">
+                <h3 class="sec-title">批量导入句子</h3>
+                <p class="foot-note" style="margin: 0 0 8px">
+                  每行一条，行内用分号（；或 ;）区分句子与作者；没有分号则作者留空。例：<br />
+                  <code>长风破浪会有时，直挂云帆济沧海。；李白《行路难》</code>
+                </p>
+                <textarea
+                  v-model="quoteImportText"
+                  class="gtextarea"
+                  style="width: 100%; min-height: 180px"
+                  placeholder="一行一条…&#10;句子一；作者&#10;句子二；作者"
+                ></textarea>
+                <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px">
+                  <button class="gbtn" @click="showQuoteImport = false">取消</button>
+                  <button class="gbtn primary" @click="doQuoteImport">导入</button>
+                </div>
+              </div>
+            </div>
+          </Teleport>
         </template>
 
         <template v-else-if="settingGroup === 'parent'">
