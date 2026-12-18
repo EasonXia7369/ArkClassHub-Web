@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.208"
-export const BUILD_AT = "2026-12-16T19:51:05.056+08:00"
+export const APP_VERSION = "1.0.0.210"
+export const BUILD_AT = "2026-12-18T20:13:17.511+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-18",
+    "version": "1.0.0.210",
+    "items": [
+      {
+        "tag": "优化",
+        "text": "每日寄语：自定义句子取消条数与字数限制（输入框、保存校验、后端接口同步放开，作者不再截断）。"
+      }
+    ]
+  },
   {
     "date": "2026-12-16",
     "version": "1.0.0.208",
