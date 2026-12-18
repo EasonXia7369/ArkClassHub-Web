@@ -507,7 +507,6 @@ const quoteSource = ref<'builtin' | 'hitokoto'>('builtin')
 /** 自定义内置句子（句子 + 作者两栏）；留空则大板回退到默认内置句子 */
 const quoteLines = ref<Array<{ text: string; author: string }>>([])
 function addQuoteLine() {
-  if (quoteLines.value.length >= 200) return
   quoteLines.value.push({ text: '', author: '' })
 }
 function removeQuoteLine(i: number) {
@@ -537,20 +536,10 @@ async function saveQuoteConfig() {
     toast('至少选择一个句子分类')
     return
   }
-  // 内置句子：过滤空行，校验长度
+  // 内置句子：过滤空行，不限条数与字数
   const lines = quoteLines.value
     .map((x) => ({ text: x.text.trim(), author: x.author.trim() }))
     .filter((x) => x.text)
-  if (quoteSource.value === 'builtin') {
-    if (lines.length > 200) {
-      toast('最多 200 条句子')
-      return
-    }
-    if (lines.some((x) => x.text.length > 80)) {
-      toast('每条句子最多 80 字')
-      return
-    }
-  }
   try {
     const res = await put<{ config: any }>(`/api/classes/${store.current!.id}/quote-config`, {
       source: quoteSource.value,
@@ -1107,14 +1096,14 @@ useEscClose(showCreate, () => (showCreate.value = false))
             <!-- 内置句子：仅选中「内置句子」时显示 -->
             <div v-if="quoteSource === 'builtin'" class="quote-panel">
               <h4 class="panel-title">内置句子</h4>
-              <p class="foot-note" style="margin: 0 0 8px">自定义句子（句子 + 作者，最多 200 条、每句 ≤80 字；留空则恢复默认 28 条内置句子）。</p>
+              <p class="foot-note" style="margin: 0 0 8px">自定义句子（句子 + 作者，数量与字数不限；留空则恢复默认 28 条内置句子）。</p>
               <div class="quote-lines">
                 <div v-for="(line, i) in quoteLines" :key="i" class="quote-line">
-                  <input v-model="line.text" class="ginput" placeholder="句子内容" maxlength="80" />
-                  <input v-model="line.author" class="ginput" placeholder="作者（可空）" maxlength="40" style="width: 130px" />
+                  <input v-model="line.text" class="ginput" placeholder="句子内容" />
+                  <input v-model="line.author" class="ginput" placeholder="作者（可空）" style="width: 130px" />
                   <button class="gmini danger" title="删除这条" @click="removeQuoteLine(i)">×</button>
                 </div>
-                <button class="gmini" :disabled="quoteLines.length >= 200" @click="addQuoteLine">＋ 添加一条</button>
+                <button class="gmini" @click="addQuoteLine">＋ 添加一条</button>
               </div>
               <div class="row" style="margin-top: 10px; align-items: center">
                 <span class="foot-note">切换周期：</span>
