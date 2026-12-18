@@ -7,7 +7,7 @@ import { useIdentityStore } from '@/stores/identity'
 import { useChatStore } from '@/stores/chat'
 import { STATUS_META, SLOT_LABEL, dk, weekdayCn } from '@/utils/dates'
 import Icon from '@/components/Icon.vue'
-import { pinyinInitial, initialOf } from '@/utils/pinyin'
+import { pinyinInitial } from '@/utils/pinyin'
 import { useEscClose } from '@/composables/useEscClose'
 import { useUndo } from '@/composables/useUndo'
 
@@ -40,16 +40,18 @@ const activeStudents = computed(() => store.students.filter((s) => s.active))
 const surnameBar = computed(() => {
   const map = new Map<string, number>()
   for (const s of activeStudents.value) {
-    const k = initialOf(s)
+    // 姓氏选择：直接用名字第一个字（不再转拼音首字母）
+    const k = [...s.name][0] ?? ''
     map.set(k, (map.get(k) ?? 0) + 1)
   }
-  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+  const collator = new Intl.Collator('zh-Hans-CN')
+  return [...map.entries()].sort((a, b) => collator.compare(a[0], b[0]))
 })
 
 const filtered = computed(() => {
   let list = activeStudents.value
   if (surname.value) {
-    list = list.filter((s) => initialOf(s) === surname.value)
+    list = list.filter((s) => [...s.name][0] === surname.value)
   }
   const qv = q.value.trim().toLowerCase()
   if (qv) {

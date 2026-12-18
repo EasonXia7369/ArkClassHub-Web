@@ -1,9 +1,19 @@
 // 由 scripts/gen-version.mjs 自动生成，请勿手动修改。
-export const APP_VERSION = "1.0.0.212"
-export const BUILD_AT = "2026-12-18T20:24:51.486+08:00"
+export const APP_VERSION = "1.0.0.214"
+export const BUILD_AT = "2026-12-18T21:30:58.482+08:00"
 export type ChangeTag = '新增' | '修复' | '优化' | '更改' | '安全' | '发布'
 export interface ChangeEntry { date: string; version: string; items: Array<{ tag: ChangeTag; text: string }> }
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    "date": "2026-12-18",
+    "version": "1.0.0.214",
+    "items": [
+      {
+        "tag": "优化",
+        "text": "出勤页姓氏选择改为按名字第一个字分组（按拼音排序显示），不再用拼音首字母。"
+      }
+    ]
+  },
   {
     "date": "2026-12-18",
     "version": "1.0.0.212",
